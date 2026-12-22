@@ -903,6 +903,23 @@ describe("Fetch Api Entity Factory", () => {
       expect(onRejected).not.toHaveBeenCalled();
     });
 
+    test("should skip a middleware without onRejected for error responses", async () => {
+      const onFulfilled = vi.fn(res => res);
+      const onRejected = vi.fn(res => res);
+      const factory = createFactory({
+        respond: [{ onFulfilled }, { onRejected }]
+      });
+      factory.mockClient.mockResolvedValue(
+        createMockResponse(null, { status: 500, ok: false })
+      );
+
+      await expect(factory.get("/users")).rejects.toMatchObject({
+        httpStatusCode: 500
+      });
+      expect(onFulfilled).not.toHaveBeenCalled();
+      expect(onRejected).toHaveBeenCalledOnce();
+    });
+
     test("should treat a 3xx response as an error", async () => {
       const onFulfilled = vi.fn(res => res);
       const onRejected = vi.fn(res => res);
