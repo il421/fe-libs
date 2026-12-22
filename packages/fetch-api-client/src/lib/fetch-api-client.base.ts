@@ -29,6 +29,11 @@ export class FetchApiClientBase<
     FetchApiClientResponse<unknown>
   >[];
 
+  /** Run after the common and endpoint response middlewares. */
+  protected finalResponseMiddlewares: IMiddleware<
+    FetchApiClientResponse<unknown>
+  >[] = [];
+
   public initialize = () => {
     const api: Record<keyof FetchApiEndpointsConfig, FetchApiEntityFactory> =
       {};
@@ -60,7 +65,8 @@ export class FetchApiClientBase<
       ],
       respond: [
         ...this.commonResponseMiddlewares,
-        ...overrideResponseMiddlewares
+        ...overrideResponseMiddlewares,
+        ...this.finalResponseMiddlewares
       ]
     });
   };

@@ -238,8 +238,9 @@ interface FetchApiClientHelperMiddlewares {
 
 Global middleware pipeline. `request` middlewares run before every fetch;
 `respond` middlewares run on every response (2xx and errors alike).
-`AuthorizationMiddleware` and `DefaultExceptionFilterMiddleware` are prepended
-automatically — you cannot remove them via this constructor.
+`AuthorizationMiddleware` runs before your request middlewares, and
+`DefaultExceptionFilterMiddleware` runs after your response middlewares, including
+per-endpoint ones. Both are added automatically — you cannot remove them via this constructor.
 
 #### `options: FetchApiClientHelperOptions`
 
@@ -343,7 +344,7 @@ api.public.get('/health', { headers: { 'x-no-auth': '1' } });
 
 #### Built-in: `DefaultExceptionFilterMiddleware`
 
-Auto-wired as the **first** response middleware by `FetchApiClient`.
+Auto-wired as the **last** response middleware by `FetchApiClient`, so your own `onRejected` handlers run before it throws.
 Throws a `FetchApiError` for every non-2xx response, carrying `httpStatusCode`, `detail` (raw response body), `url`, and `traceId`.
 
 #### Custom Middleware
@@ -517,7 +518,7 @@ export class ExceptionFilterMiddleware implements IMiddleware<FetchApiClientResp
 }
 ```
 
-Wire it up instead of (or after) the default one:
+Pass it in `respond` to `FetchApiClient` to run it before the default one, or replace the default one:
 
 ```typescript
 import { FetchApiClientBase } from '@fe-libs/fetch-api-client';

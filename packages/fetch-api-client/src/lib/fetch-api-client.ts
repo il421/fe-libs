@@ -22,14 +22,15 @@ export class FetchApiClient<
       ...(middlewares?.request ?? [])
     ];
 
-    const respond = [
-      new DefaultExceptionFilterMiddleware(options?.traceId, options?.logger),
-      ...(middlewares?.respond ?? [])
-    ];
     super(
       endpoints as unknown as FetchApiEndpointsConfig<Keys>,
-      { respond, request },
+      { respond: middlewares?.respond, request },
       options?.logger
     );
+
+    // The filter throws, so it has to run last for other onRejected handlers to be called
+    this.finalResponseMiddlewares = [
+      new DefaultExceptionFilterMiddleware(options?.traceId, options?.logger)
+    ];
   }
 }
