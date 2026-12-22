@@ -102,10 +102,14 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
     return new FetchApiError(status, error.message, data, url);
   };
 
-  private safeJson = async <T>(response: Response): Promise<T | undefined> => {
+  private safeJson = async <T>(
+    response: Response,
+    signal?: AbortSignal | null
+  ): Promise<T | undefined> => {
     try {
       return (await response.json()) as Promise<T>;
-    } catch {
+    } catch (error) {
+      if (signal?.aborted) throw error;
       return undefined;
     }
   };
@@ -113,69 +117,70 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
   private getBody = (data: unknown, config?: FetchApiClientEntityConfig) =>
     buildBody(data, new Headers(config?.headers).get(CONTENT_TYPE_HEADER));
 
+  /** Calls fetch and maps network failures, but not aborts, to FetchApiError. */
+  private send = async (
+    url: string,
+    init: RequestInit,
+    errorUrl: string
+  ): Promise<Response> => {
+    try {
+      return await this.client(url, init);
+    } catch (error) {
+      if (init.signal?.aborted || error instanceof FetchApiError) throw error;
+      throw this.mapError(
+        error instanceof Error ? error : new Error(String(error)),
+        { status: HttpStatusCode.BadGateway, data: undefined, url: errorUrl }
+      );
+    }
+  };
+
   private request = async <T>(
     _url: string,
     init: RequestInit
   ): Promise<FetchApiClientResponse<T>> => {
-    try {
-      const url = getJoinedUrl(this.baseUrl, _url);
+    const url = getJoinedUrl(this.baseUrl, _url);
 
-      const headers = new Headers(this.defaultHeaders);
-      const initHeaders = new Headers(init.headers);
-      initHeaders?.forEach((value: string, key: string) => {
-        headers.set(key, value);
-      });
+    const headers = new Headers(this.defaultHeaders);
+    const initHeaders = new Headers(init.headers);
+    initHeaders?.forEach((value: string, key: string) => {
+      headers.set(key, value);
+    });
 
-      // Let fetch set the Content-Type, e.g. to include the FormData boundary
-      if (isNativeBody(init.body) && !initHeaders.has(CONTENT_TYPE_HEADER)) {
-        headers.delete(CONTENT_TYPE_HEADER);
-      }
-
-      const processedRequest = await this.applyRequestMiddlewares({
-        url,
-        headers: headers,
-        method: init.method
-      });
-
-      const processedInit: RequestInit = {
-        ...init,
-        headers: processedRequest.headers,
-        method: processedRequest.method
-      };
-
-      const response = await this.client(processedRequest.url, processedInit);
-
-      const data = (await this.safeJson<T>(response)) as T;
-      const httpResponse = this.getHttpResponse<T>(
-        data,
-        response,
-        processedInit
-      );
-
-      // Always run response middlewares (onFulfilled for 2xx, onRejected for non-2xx)
-      const processedResponse =
-        await this.applyResponseMiddlewares(httpResponse);
-
-      // After middlewares have run, throw for non-ok responses
-      if (!response.ok) {
-        throw this.mapError(
-          new Error(response.statusText || "Request failed"),
-          {
-            status: response.status,
-            data: processedResponse.data,
-            url: response.url
-          }
-        );
-      }
-
-      return processedResponse;
-    } catch (error) {
-      if (error instanceof FetchApiError) throw error;
-      throw this.mapError(
-        error instanceof Error ? error : new Error(String(error)),
-        { status: HttpStatusCode.BadGateway, data: undefined, url: _url }
-      );
+    // Let fetch set the Content-Type, e.g. to include the FormData boundary
+    if (isNativeBody(init.body) && !initHeaders.has(CONTENT_TYPE_HEADER)) {
+      headers.delete(CONTENT_TYPE_HEADER);
     }
+
+    const processedRequest = await this.applyRequestMiddlewares({
+      url,
+      headers: headers,
+      method: init.method
+    });
+
+    const processedInit: RequestInit = {
+      ...init,
+      headers: processedRequest.headers,
+      method: processedRequest.method
+    };
+
+    const response = await this.send(processedRequest.url, processedInit, _url);
+
+    const data = (await this.safeJson<T>(response, init.signal)) as T;
+    const httpResponse = this.getHttpResponse<T>(data, response, processedInit);
+
+    // Always run response middlewares (onFulfilled for 2xx, onRejected for non-2xx)
+    const processedResponse = await this.applyResponseMiddlewares(httpResponse);
+
+    // After middlewares have run, throw for non-ok responses
+    if (!response.ok) {
+      throw this.mapError(new Error(response.statusText || "Request failed"), {
+        status: response.status,
+        data: processedResponse.data,
+        url: response.url
+      });
+    }
+
+    return processedResponse;
   };
 
   public post = async <T>(

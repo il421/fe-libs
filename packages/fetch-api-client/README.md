@@ -427,6 +427,10 @@ const client = new FetchApiClient(
 ### Error Handling
 
 `DefaultExceptionFilterMiddleware` throws a `FetchApiError` for every non-2xx response.
+Network failures, where no response arrives, are reported as a `FetchApiError` with status `502`.
+Every other error reaches you unchanged: aborts and timeouts from `signal`, and errors thrown by
+`getAccessToken` or your own middleware.
+
 Catch it by status code or use `FetchApiError.isFetchApError` to narrow the type:
 
 ```typescript
