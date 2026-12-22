@@ -237,7 +237,8 @@ interface FetchApiClientHelperMiddlewares {
 ```
 
 Global middleware pipeline. `request` middlewares run before every fetch;
-`respond` middlewares run on every response (2xx and errors alike).
+`respond` middlewares run on 2xx responses. For other responses the default filter throws first,
+so use [`FetchApiClientBase`](#custom-error-handling) if you need your own `onRejected`.
 `AuthorizationMiddleware` and `DefaultExceptionFilterMiddleware` are prepended
 automatically — you cannot remove them via this constructor.
 
@@ -332,7 +333,7 @@ interface IMiddleware<T> {
 ```
 
 - `onFulfilled` — called on the happy path (valid request config or 2xx response).
-- `onRejected` — called when the previous middleware threw or a response is non-2xx.
+- `onRejected` — called for non-2xx responses. Response middlewares only. If one throws, the rest are skipped.
 
 #### Built-in: `AuthorizationMiddleware`
 
@@ -357,6 +358,7 @@ api.public.get('/health', { headers: { 'x-no-auth': '1' } });
 #### Built-in: `DefaultExceptionFilterMiddleware`
 
 Auto-wired as the **first** response middleware by `FetchApiClient`.
+Because it throws, `onRejected` handlers you pass to `FetchApiClient`, globally or per endpoint, are not called.
 Throws a `FetchApiError` for every non-2xx response, carrying `httpStatusCode`, `detail` (raw response body), `url`, and `traceId`.
 
 #### Custom Middleware
@@ -378,9 +380,28 @@ export class CorrelationIdMiddleware implements IMiddleware<FetchApiClientReques
   };
 }
 
+const client = new FetchApiClient(
+  endpoints,
+  { request: [new CorrelationIdMiddleware()] },
+  options
+);
+```
+
+#### Custom error handling
+
+`FetchApiClient` has fixed error handling. To run your own `onRejected`, use `FetchApiClientBase`.
+It adds no middleware itself, so pass the built-in ones you need, with your handler before the filter that throws:
+
+```typescript
 // middleware/error-log.middleware.ts
-import type { IMiddleware, FetchApiClientResponse } from '@fe-libs/fetch-api-client';
-import type { ILogger } from '@fe-libs/fetch-api-client';
+import {
+  AuthorizationMiddleware,
+  DefaultExceptionFilterMiddleware,
+  FetchApiClientBase,
+  type FetchApiClientResponse,
+  type ILogger,
+  type IMiddleware,
+} from '@fe-libs/fetch-api-client';
 
 export class ErrorLogMiddleware implements IMiddleware<FetchApiClientResponse<any>> {
   constructor(private readonly logger: ILogger) {}
@@ -391,13 +412,16 @@ export class ErrorLogMiddleware implements IMiddleware<FetchApiClientResponse<an
   };
 }
 
-const client = new FetchApiClient(
+const client = new FetchApiClientBase(
   endpoints,
   {
-    request: [new CorrelationIdMiddleware()],
-    respond: [new ErrorLogMiddleware(logger)],
+    request: [new AuthorizationMiddleware(options)],
+    respond: [
+      new ErrorLogMiddleware(logger),
+      new DefaultExceptionFilterMiddleware(options.traceId),
+    ],
   },
-  options
+  logger
 );
 ```
 
@@ -535,7 +559,7 @@ export class ExceptionFilterMiddleware implements IMiddleware<FetchApiClientResp
 }
 ```
 
-Wire it up instead of (or after) the default one:
+Wire it up instead of the default one:
 
 ```typescript
 import { FetchApiClientBase } from '@fe-libs/fetch-api-client';
