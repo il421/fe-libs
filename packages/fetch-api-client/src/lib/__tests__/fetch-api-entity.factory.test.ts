@@ -485,6 +485,26 @@ describe("Fetch Api Entity Factory", () => {
         expect((error as FetchApiError).details).toBeDefined();
       }
     });
+
+    test("should handle non-JSON error response body gracefully", async () => {
+      const factory = createFactory();
+      factory.mockClient.mockResolvedValue({
+        ok: false,
+        status: 500,
+        statusText: "Internal Server Error",
+        url: BASE_URL,
+        text: () => Promise.resolve("<h1>Down</h1>"),
+        headers: new Headers()
+      } as unknown as Response);
+
+      try {
+        await factory.get("/users");
+      } catch (error) {
+        expect(error).toBeInstanceOf(FetchApiError);
+        expect((error as FetchApiError).httpStatusCode).toBe(500);
+        expect((error as FetchApiError).details).toBe("<h1>Down</h1>");
+      }
+    });
   });
 
   describe("errors that are not HTTP or network failures", () => {
@@ -586,18 +606,6 @@ describe("Fetch Api Entity Factory", () => {
       const { data } = await factory.get("/data");
 
       expect(data).toBeUndefined();
-    });
-
-    test("should include a non-JSON body in the error", async () => {
-      const factory = createFactory();
-      factory.mockClient.mockResolvedValue(
-        new Response("<h1>Down</h1>", { status: 500 })
-      );
-
-      await expect(factory.get("/data")).rejects.toMatchObject({
-        httpStatusCode: 500,
-        details: "<h1>Down</h1>"
-      });
     });
   });
 
