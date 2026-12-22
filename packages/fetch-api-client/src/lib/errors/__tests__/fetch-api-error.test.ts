@@ -1,6 +1,27 @@
 import { FetchApiError } from "../FetchApiError";
 
 describe("FetchApiError", () => {
+  describe("detail", () => {
+    it.each([
+      ["a nested object", { code: 0, errors: { email: ["Required"] } }],
+      ["an array", [{ field: "email" }]],
+      ["a string", "Not allowed"],
+      ["a falsy value", 0],
+      ["undefined", undefined]
+    ])("keeps %s as is", (_name, body) => {
+      const error = new FetchApiError<unknown>(422, "Unprocessable", body);
+
+      expect(error.detail).toBe(body);
+    });
+
+    it("leaves details as a joined string", () => {
+      const error = new FetchApiError(400, "Bad Request", { a: "1", b: "2" });
+
+      expect(error.detail).toEqual({ a: "1", b: "2" });
+      expect(error.details).toBe("1, 2");
+    });
+  });
+
   describe("getErrorDetails", () => {
     it("returns undefined when details is falsy", () => {
       expect(FetchApiError.getErrorDetails(undefined)).toBeUndefined();
