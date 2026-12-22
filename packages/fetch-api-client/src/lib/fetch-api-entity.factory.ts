@@ -1,3 +1,4 @@
+import { buildBody, isNativeBody } from "./utils/body.utils";
 import { buildQueryString, getJoinedUrl } from "./utils/query.utils";
 
 import { FetchApiError } from "./errors";
@@ -109,6 +110,9 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
     }
   };
 
+  private getBody = (data: unknown, config?: FetchApiClientEntityConfig) =>
+    buildBody(data, new Headers(config?.headers).get(CONTENT_TYPE_HEADER));
+
   private request = async <T>(
     _url: string,
     init: RequestInit
@@ -121,6 +125,11 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
       initHeaders?.forEach((value: string, key: string) => {
         headers.set(key, value);
       });
+
+      // Let fetch set the Content-Type, e.g. to include the FormData boundary
+      if (isNativeBody(init.body) && !initHeaders.has(CONTENT_TYPE_HEADER)) {
+        headers.delete(CONTENT_TYPE_HEADER);
+      }
 
       const processedRequest = await this.applyRequestMiddlewares({
         url,
@@ -176,7 +185,7 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
   ) => {
     return this.request<T>(url, {
       ...config,
-      body: JSON.stringify(data),
+      body: this.getBody(data, config),
       method: "POST"
     });
   };
@@ -188,7 +197,7 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
   ) => {
     return this.request<T>(url, {
       ...config,
-      body: JSON.stringify(data),
+      body: this.getBody(data, config),
       method: "PUT"
     });
   };
@@ -200,7 +209,7 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
   ) => {
     return this.request<T>(url, {
       ...config,
-      body: JSON.stringify(data),
+      body: this.getBody(data, config),
       method: "PATCH"
     });
   };

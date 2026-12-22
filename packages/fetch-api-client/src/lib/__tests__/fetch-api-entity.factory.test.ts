@@ -2,7 +2,8 @@ import { FetchApiError } from "../errors";
 import { FetchApiEntityFactory } from "../fetch-api-entity.factory.js";
 import {
   FetchApiClientRequest,
-  FetchApiClientResponse
+  FetchApiClientResponse,
+  IFetchApiClientEntity
 } from "../fetch-api-helper.types.js";
 import { HttpStatusCode } from "../http-status-code.enum";
 import { IMiddleware } from "../middleware";
@@ -282,6 +283,86 @@ describe("Fetch Api Entity Factory", () => {
       );
       expect(result.data).toEqual(responseData);
     });
+  });
+
+  describe("request body", () => {
+    const formData = new FormData();
+    formData.append("file", new Blob(["content"]), "file.txt");
+
+    const nativeBodies: [string, RequestInit["body"]][] = [
+      ["FormData", formData],
+      ["URLSearchParams", new URLSearchParams({ a: "1" })],
+      ["Blob", new Blob(["content"])],
+      ["ArrayBuffer", new ArrayBuffer(2)],
+      ["Uint8Array", new Uint8Array([1, 2])],
+      ["ReadableStream", new ReadableStream()]
+    ];
+
+    test.each(nativeBodies)(
+      "should send %s as is, without the default Content-Type",
+      async (_name, body) => {
+        const factory = createFactory();
+        factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+        await factory.post("/upload", body);
+
+        const init = factory.mockClient.mock.calls[0][1];
+        expect(init.body).toBe(body);
+        expect(init.headers.has("Content-Type")).toBe(false);
+        expect(init.headers.get("Accept")).toBe("application/json");
+      }
+    );
+
+    test.each(["post", "put", "patch"] as const)(
+      "should support FormData with a typed response in %s",
+      async method => {
+        const factory = createFactory();
+        const api: IFetchApiClientEntity = factory;
+        factory.mockClient.mockResolvedValue(createMockResponse({ id: 1 }));
+
+        const { data } = await api[method]<{ id: number }>("/upload", formData);
+
+        expect(data.id).toBe(1);
+        expect(factory.mockClient.mock.calls[0][1].body).toBe(formData);
+      }
+    );
+
+    test("should keep a Content-Type set for a native body", async () => {
+      const factory = createFactory();
+      factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+      await factory.post("/upload", new Uint8Array([1]), {
+        headers: { "Content-Type": "image/png" }
+      });
+
+      const { headers } = factory.mockClient.mock.calls[0][1];
+      expect(headers.get("Content-Type")).toContain("image/png");
+    });
+
+    test("should send a string as is when Content-Type is not JSON", async () => {
+      const factory = createFactory();
+      factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+      await factory.post("/notes", "hello", {
+        headers: { "Content-Type": "text/plain" }
+      });
+
+      expect(factory.mockClient.mock.calls[0][1].body).toBe("hello");
+    });
+
+    test.each([undefined, "application/json", "application/vnd.api+json"])(
+      "should JSON stringify a string when Content-Type is %s",
+      async contentType => {
+        const factory = createFactory();
+        factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+        await factory.post("/notes", "hello", {
+          headers: contentType ? { "Content-Type": contentType } : undefined
+        });
+
+        expect(factory.mockClient.mock.calls[0][1].body).toBe('"hello"');
+      }
+    );
   });
 
   describe("DELETE", () => {

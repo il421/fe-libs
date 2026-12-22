@@ -294,6 +294,19 @@ type WithParams<T> = T & { params?: Record<string, any> };
 
 `get` accepts a `params` object that is serialized into the query string.
 
+`post`, `put` and `patch` send `data` as JSON, with two exceptions:
+
+- `FormData`, `URLSearchParams`, `Blob`, `ArrayBuffer`, typed arrays and `ReadableStream` are sent as is.
+  Leave `Content-Type` unset for `FormData`, so that `fetch` can add the multipart boundary.
+- Strings are sent as is when you set a non-JSON `Content-Type`, such as `text/plain`.
+
+```typescript
+const form = new FormData();
+form.append('avatar', file);
+
+await api.users.post<User>('/123/avatar', form);
+```
+
 #### Response shape
 
 ```typescript

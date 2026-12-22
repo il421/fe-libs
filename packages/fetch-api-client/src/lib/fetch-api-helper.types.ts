@@ -17,17 +17,17 @@ export interface IFetchApiClientBase<
 export interface IFetchApiClientEntity {
   post: <T>(
     url: string,
-    data?: T,
+    data?: T | RequestInit["body"],
     config?: FetchApiClientEntityConfig
   ) => Promise<FetchApiClientResponse<T>>;
   put: <T>(
     url: string,
-    data?: T,
+    data?: T | RequestInit["body"],
     config?: FetchApiClientEntityConfig
   ) => Promise<FetchApiClientResponse<T>>;
   patch: <T>(
     url: string,
-    data?: T,
+    data?: T | RequestInit["body"],
     config?: FetchApiClientEntityConfig
   ) => Promise<FetchApiClientResponse<T>>;
   delete: <T>(
