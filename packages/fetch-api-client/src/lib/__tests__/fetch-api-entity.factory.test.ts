@@ -59,6 +59,32 @@ describe("Fetch Api Entity Factory", () => {
     return new TestableFetchApiClientEntityFactory(BASE_URL, middlewares);
   };
 
+  describe("Native fetch", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    test("should not call native fetch with the factory as `this`", async () => {
+      // Browsers throw "Illegal invocation" unless `this` is undefined or the global object
+      const nativeFetch = vi.fn(function (this: unknown) {
+        if (this !== undefined && this !== globalThis) {
+          throw new TypeError("Illegal invocation");
+        }
+        return Promise.resolve(createMockResponse({ id: 1 }));
+      });
+      vi.stubGlobal("fetch", nativeFetch);
+
+      const factory = new FetchApiEntityFactory(BASE_URL, {});
+      const result = await factory.get("/users");
+
+      expect(result.data).toEqual({ id: 1 });
+      expect(nativeFetch).toHaveBeenCalledWith(
+        `${BASE_URL}/users`,
+        expect.objectContaining({ method: "GET" })
+      );
+    });
+  });
+
   describe("GET", () => {
     test("should make a GET request with default headers", async () => {
       const factory = createFactory();

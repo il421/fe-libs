@@ -30,7 +30,8 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
 
   private readonly defaultHeaders: Headers;
 
-  protected client: typeof fetch = fetch;
+  // Wrapped because browsers throw "Illegal invocation" when native fetch is called as a method
+  protected client: typeof fetch = (input, init) => fetch(input, init);
 
   private applyRequestMiddlewares = (
     request: FetchApiClientRequest
