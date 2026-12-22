@@ -355,13 +355,13 @@ Implement `IMiddleware<FetchApiClientRequest>` for request middleware or
 import type { IMiddleware, FetchApiClientRequest } from '@fe-libs/fetch-api-client';
 
 export class CorrelationIdMiddleware implements IMiddleware<FetchApiClientRequest> {
-  onFulfilled = (config: FetchApiClientRequest): FetchApiClientRequest => ({
-    ...config,
-    headers: {
-      ...(config.headers as Record<string, string>),
-      'x-correlation-id': crypto.randomUUID(),
-    },
-  });
+  onFulfilled = (config: FetchApiClientRequest): FetchApiClientRequest => {
+    // Copy with new Headers(): spreading a Headers object loses every header
+    const headers = new Headers(config.headers);
+    headers.set('x-correlation-id', crypto.randomUUID());
+
+    return { ...config, headers };
+  };
 }
 
 // middleware/error-log.middleware.ts
