@@ -102,15 +102,25 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
     return new FetchApiError(status, error.message, data, url);
   };
 
-  private safeJson = async <T>(
+  /** Reads the body as JSON, or as text if it is not JSON. Empty bodies give undefined. */
+  private readBody = async (
     response: Response,
     signal?: AbortSignal | null
-  ): Promise<T | undefined> => {
+  ): Promise<unknown> => {
+    let text: string;
     try {
-      return (await response.json()) as Promise<T>;
+      text = await response.text();
     } catch (error) {
       if (signal?.aborted) throw error;
       return undefined;
+    }
+
+    if (!text) return undefined;
+
+    try {
+      return JSON.parse(text);
+    } catch {
+      return text;
     }
   };
 
@@ -165,7 +175,7 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
 
     const response = await this.send(processedRequest.url, processedInit, _url);
 
-    const data = (await this.safeJson<T>(response, init.signal)) as T;
+    const data = (await this.readBody(response, init.signal)) as T;
     const httpResponse = this.getHttpResponse<T>(data, response, processedInit);
 
     // Always run response middlewares (onFulfilled for 2xx, onRejected for non-2xx)

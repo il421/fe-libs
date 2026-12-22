@@ -485,25 +485,6 @@ describe("Fetch Api Entity Factory", () => {
         expect((error as FetchApiError).details).toBeDefined();
       }
     });
-
-    test("should handle non-JSON error response body gracefully", async () => {
-      const factory = createFactory();
-      factory.mockClient.mockResolvedValue({
-        ok: false,
-        status: 500,
-        statusText: "Internal Server Error",
-        url: BASE_URL,
-        json: () => Promise.reject(new SyntaxError("Unexpected token")),
-        headers: new Headers()
-      } as unknown as Response);
-
-      try {
-        await factory.get("/users");
-      } catch (error) {
-        expect(error).toBeInstanceOf(FetchApiError);
-        expect((error as FetchApiError).httpStatusCode).toBe(500);
-      }
-    });
   });
 
   describe("errors that are not HTTP or network failures", () => {
@@ -572,7 +553,7 @@ describe("Fetch Api Entity Factory", () => {
       const factory = createFactory();
       factory.mockClient.mockResolvedValue({
         ...createMockResponse(null),
-        json: async () => {
+        text: async () => {
           controller.abort(reason);
           signal.throwIfAborted();
         }
@@ -582,20 +563,41 @@ describe("Fetch Api Entity Factory", () => {
     });
   });
 
-  describe("safeJson", () => {
-    test("should return undefined when response body is not valid JSON", async () => {
+  describe("response body", () => {
+    test.each([
+      ["JSON", '{"id":1}', { id: 1 }],
+      ["a falsy JSON value", "0", 0],
+      ["plain text", "hello", "hello"],
+      ["invalid JSON", '{"id":', '{"id":'],
+      ["an empty body", "", undefined]
+    ])("should return %s", async (_name, body, expected) => {
       const factory = createFactory();
-      factory.mockClient.mockResolvedValue({
-        ok: true,
-        status: 204,
-        statusText: "No Content",
-        url: BASE_URL,
-        json: () => Promise.reject(new SyntaxError("Unexpected end of input")),
-        headers: new Headers()
-      } as unknown as Response);
+      factory.mockClient.mockResolvedValue(new Response(body));
 
-      const result = await factory.get("/empty");
-      expect(result.data).toBeUndefined();
+      const { data } = await factory.get("/data");
+
+      expect(data).toEqual(expected);
+    });
+
+    test("should return undefined for a response without a body", async () => {
+      const factory = createFactory();
+      factory.mockClient.mockResolvedValue(new Response(null, { status: 204 }));
+
+      const { data } = await factory.get("/data");
+
+      expect(data).toBeUndefined();
+    });
+
+    test("should include a non-JSON body in the error", async () => {
+      const factory = createFactory();
+      factory.mockClient.mockResolvedValue(
+        new Response("<h1>Down</h1>", { status: 500 })
+      );
+
+      await expect(factory.get("/data")).rejects.toMatchObject({
+        httpStatusCode: 500,
+        details: "<h1>Down</h1>"
+      });
     });
   });
 

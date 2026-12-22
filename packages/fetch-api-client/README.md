@@ -318,6 +318,9 @@ type FetchApiClientResponse<T> = {
 };
 ```
 
+`data` is the response body parsed from JSON. If the body is not JSON, `data` is its text, so use
+`get<string>` for text endpoints. If the body is empty, `data` is `undefined`.
+
 ---
 
 ### Middleware
