@@ -51,4 +51,43 @@ describe("FetchApiError", () => {
       expect(FetchApiError.getErrorDetails(true)).toBe("true");
     });
   });
+
+  it("sets every field", () => {
+    const error = new FetchApiError(
+      404,
+      "Not Found",
+      "No such user",
+      "https://api.example.com/users/1",
+      "trace-1"
+    );
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toMatchObject({
+      httpStatusCode: 404,
+      message: "Not Found",
+      detail: "No such user",
+      details: "No such user",
+      url: "https://api.example.com/users/1",
+      traceId: "trace-1"
+    });
+  });
+
+  describe("isFetchApError", () => {
+    it("returns true for FetchApiError and its subclasses", () => {
+      class NotFoundError extends FetchApiError {}
+
+      expect(FetchApiError.isFetchApError(new FetchApiError(500, ""))).toBe(
+        true
+      );
+      expect(FetchApiError.isFetchApError(new NotFoundError(404, ""))).toBe(
+        true
+      );
+    });
+
+    it("returns false for anything else", () => {
+      expect(FetchApiError.isFetchApError(new Error("failed"))).toBe(false);
+      expect(FetchApiError.isFetchApError({ httpStatusCode: 500 })).toBe(false);
+      expect(FetchApiError.isFetchApError(undefined)).toBe(false);
+    });
+  });
 });

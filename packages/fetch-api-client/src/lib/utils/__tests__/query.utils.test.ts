@@ -61,6 +61,12 @@ describe("buildQueryString", () => {
     expect(buildQueryString({ search: "" })).toBe("?search=");
   });
 
+  it("should encode special characters", () => {
+    expect(buildQueryString({ search: "a&b=c d?" })).toBe(
+      "?search=a%26b%3Dc+d%3F"
+    );
+  });
+
   it("should handle an empty array", () => {
     expect(buildQueryString({ ids: [] })).toBe("");
   });

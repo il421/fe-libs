@@ -110,4 +110,25 @@ describe("DefaultExceptionFilterMiddleware", () => {
       expect(middleware.onRejected).toBeDefined();
     });
   });
+
+  test("should throw a FetchApiError with everything from the response", () => {
+    const middleware = new DefaultExceptionFilterMiddleware(TRACE_ID);
+    const data = { errors: { email: ["Required"] } };
+    let error: unknown;
+
+    try {
+      middleware.onRejected(createResponse(422, "Unprocessable", data));
+    } catch (e) {
+      error = e;
+    }
+
+    expect(error).toBeInstanceOf(FetchApiError);
+    expect(error).toMatchObject({
+      httpStatusCode: 422,
+      message: "Unprocessable",
+      detail: data,
+      url: TEST_URL,
+      traceId: TRACE_ID
+    });
+  });
 });
