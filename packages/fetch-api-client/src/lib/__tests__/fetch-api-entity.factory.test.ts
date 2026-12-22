@@ -6,7 +6,7 @@ import {
   IFetchApiClientEntity
 } from "../fetch-api-helper.types.js";
 import { HttpStatusCode } from "../http-status-code.enum";
-import { IMiddleware } from "../middleware";
+import { AuthorizationMiddleware, IMiddleware } from "../middleware";
 
 const BASE_URL = "https://api.example.com";
 const defaultHeaders = {
@@ -503,6 +503,82 @@ describe("Fetch Api Entity Factory", () => {
         expect(error).toBeInstanceOf(FetchApiError);
         expect((error as FetchApiError).httpStatusCode).toBe(500);
       }
+    });
+  });
+
+  describe("errors that are not HTTP or network failures", () => {
+    const fail = (error: unknown) => () => {
+      throw error;
+    };
+
+    test("should pass through an error thrown by a request middleware", async () => {
+      const error = new Error("Session expired");
+      const factory = createFactory({
+        request: [{ onFulfilled: fail(error) }]
+      });
+
+      await expect(factory.get("/users")).rejects.toBe(error);
+      expect(factory.mockClient).not.toHaveBeenCalled();
+    });
+
+    test("should pass through an error thrown by getAccessToken", async () => {
+      const error = new Error("Session expired");
+      const factory = createFactory({
+        request: [new AuthorizationMiddleware({ getAccessToken: fail(error) })]
+      });
+
+      await expect(factory.get("/users")).rejects.toBe(error);
+    });
+
+    test.each([
+      ["onFulfilled", 200],
+      ["onRejected", 404]
+    ])(
+      "should pass through an error thrown by a response %s",
+      async (handler, status) => {
+        const error = new Error("Handler failed");
+        const factory = createFactory({
+          respond: [{ [handler]: fail(error) }]
+        });
+        factory.mockClient.mockResolvedValue(
+          createMockResponse(null, { status, ok: status === 200 })
+        );
+
+        await expect(factory.get("/users")).rejects.toBe(error);
+      }
+    );
+
+    test.each([
+      ["the default reason", undefined],
+      ["a custom reason", "cancelled by user"]
+    ])("should pass through an abort with %s", async (_name, reason) => {
+      const controller = new AbortController();
+      const { signal } = controller;
+      const factory = createFactory();
+      factory.mockClient.mockImplementation(async () =>
+        signal.throwIfAborted()
+      );
+      controller.abort(reason);
+
+      await expect(factory.get("/users", { signal })).rejects.toBe(
+        signal.reason
+      );
+    });
+
+    test("should pass through an abort while reading the body", async () => {
+      const reason = new Error("Cancelled");
+      const controller = new AbortController();
+      const { signal } = controller;
+      const factory = createFactory();
+      factory.mockClient.mockResolvedValue({
+        ...createMockResponse(null),
+        json: async () => {
+          controller.abort(reason);
+          signal.throwIfAborted();
+        }
+      });
+
+      await expect(factory.get("/users", { signal })).rejects.toBe(reason);
     });
   });
 
