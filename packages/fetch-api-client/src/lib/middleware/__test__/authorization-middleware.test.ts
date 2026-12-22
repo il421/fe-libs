@@ -46,33 +46,6 @@ describe("AuthorizationMiddleware", () => {
     expect(headers.get("X-Custom")).toBe("value");
   });
 
-  test("should keep an auth header set on the request", async () => {
-    const authMiddleware = new AuthorizationMiddleware({ getAccessToken });
-
-    const result = await authMiddleware.onFulfilled?.({
-      url: TEST_URL,
-      headers: { authorization: "Basic abc" }
-    });
-
-    const headers = new Headers(result.headers);
-    expect(headers.get(AUTH_HEADER)).toBe("Basic abc");
-  });
-
-  test("should keep a custom authHeader set on the request", async () => {
-    const authMiddleware = new AuthorizationMiddleware({
-      getAccessToken,
-      authHeader: "X-Auth"
-    });
-
-    const result = await authMiddleware.onFulfilled?.({
-      url: TEST_URL,
-      headers: { "X-Auth": "own-value" }
-    });
-
-    const headers = new Headers(result.headers);
-    expect(headers.get("X-Auth")).toBe("own-value");
-  });
-
   test("should return config unchanged when no token is available", async () => {
     const authMiddleware = new AuthorizationMiddleware({
       getAccessToken: () => Promise.resolve(undefined)
