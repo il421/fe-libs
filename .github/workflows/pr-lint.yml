@@ -38,6 +38,7 @@ jobs:
         run: npx nx affected --target=typecheck --parallel=3
         # Remove if you don't have a typecheck target
 
-      - name: Run tests (affected only)
-        run: npx nx affected --target=test --parallel=3
+      - name: Run tests with coverage (affected only)
+        run: npx nx affected --target=test --parallel=3 --coverage
+        # Minimum coverage is set in each package's vitest.config.mts
         # Remove or keep depending on your needs

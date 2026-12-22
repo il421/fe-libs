@@ -14,22 +14,25 @@ export interface IFetchApiClientBase<
   initialize(): ApiSchema;
 }
 
+export interface FetchApiClientBodyMethod {
+  /** Infers the response type from the body when it is not given. */
+  <T>(
+    url: string,
+    data?: T | RequestInit["body"],
+    config?: FetchApiClientEntityConfig
+  ): Promise<FetchApiClientResponse<T>>;
+  /** Accepts a body that differs from the response type. */
+  <T>(
+    url: string,
+    data?: unknown,
+    config?: FetchApiClientEntityConfig
+  ): Promise<FetchApiClientResponse<T>>;
+}
+
 export interface IFetchApiClientEntity {
-  post: <T>(
-    url: string,
-    data?: T | RequestInit["body"],
-    config?: FetchApiClientEntityConfig
-  ) => Promise<FetchApiClientResponse<T>>;
-  put: <T>(
-    url: string,
-    data?: T | RequestInit["body"],
-    config?: FetchApiClientEntityConfig
-  ) => Promise<FetchApiClientResponse<T>>;
-  patch: <T>(
-    url: string,
-    data?: T | RequestInit["body"],
-    config?: FetchApiClientEntityConfig
-  ) => Promise<FetchApiClientResponse<T>>;
+  post: FetchApiClientBodyMethod;
+  put: FetchApiClientBodyMethod;
+  patch: FetchApiClientBodyMethod;
   delete: <T>(
     url: string,
     config?: FetchApiClientEntityConfig

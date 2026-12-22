@@ -147,6 +147,18 @@ describe("Fetch Api Entity Factory", () => {
       );
     });
 
+    test("should add params to a URL that already has a query", async () => {
+      const factory = createFactory();
+      factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+      await factory.get("/users?sort=name", { params: { page: 1, limit: 10 } });
+
+      expect(factory.mockClient).toHaveBeenCalledWith(
+        `${BASE_URL}/users?sort=name&page=1&limit=10`,
+        expect.objectContaining({ method: "GET" })
+      );
+    });
+
     test("should filter out undefined and null params", async () => {
       const factory = createFactory();
       factory.mockClient.mockResolvedValue(createMockResponse({}));
@@ -235,6 +247,118 @@ describe("Fetch Api Entity Factory", () => {
         })
       );
       expect(result.data).toEqual(responseData);
+    });
+  });
+
+  describe("types", () => {
+    test("should accept a body that differs from the response type", async () => {
+      type User = { id: number; name: string };
+      const factory = createFactory();
+      const api: IFetchApiClientEntity = factory;
+      factory.mockClient.mockImplementation(async () =>
+        createMockResponse({ id: 1, name: "Alice" })
+      );
+
+      const typed = await api.post<User>("/users", { name: "Alice" });
+      const inferred = await api.post("/users", { name: "Alice" });
+
+      expect(typed.data.id).toBe(1);
+      // The response type is still inferred from the body when it is not given
+      expect(inferred.data.name).toBe("Alice");
+    });
+  });
+
+  describe("request config", () => {
+    test("should pass fetch options through", async () => {
+      const factory = createFactory();
+      const { signal } = new AbortController();
+      factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+      await factory.get("/users", { signal, credentials: "include" });
+
+      expect(factory.mockClient.mock.calls[0][1]).toMatchObject({
+        signal,
+        credentials: "include"
+      });
+    });
+
+    test("should not pass params to fetch", async () => {
+      const factory = createFactory();
+      factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+      await factory.get("/users", { params: { page: 1 } });
+
+      expect(factory.mockClient.mock.calls[0][1]).not.toHaveProperty("params");
+    });
+
+    test.each(["post", "put", "patch"] as const)(
+      "should send custom headers and no body when data is omitted in %s",
+      async method => {
+        const factory = createFactory();
+        factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+        await factory[method]("/users", undefined, {
+          headers: { "X-Custom": "value" }
+        });
+
+        const init = factory.mockClient.mock.calls[0][1];
+        expect(init.body).toBeUndefined();
+        expect(init.headers.get("X-Custom")).toBe("value");
+      }
+    );
+
+    test("should send custom headers in delete", async () => {
+      const factory = createFactory();
+      factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+      await factory.delete("/users/1", { headers: { "X-Custom": "value" } });
+
+      const { headers } = factory.mockClient.mock.calls[0][1];
+      expect(headers.get("X-Custom")).toBe("value");
+    });
+
+    test("should not keep headers from a previous request", async () => {
+      const factory = createFactory();
+      factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+      await factory.get("/users", {
+        headers: { Accept: "text/csv", "X-Custom": "value" }
+      });
+      await factory.get("/users");
+
+      const { headers } = factory.mockClient.mock.calls[1][1];
+      expect(headers.get("Accept")).toBe("application/json");
+      expect(headers.has("X-Custom")).toBe(false);
+    });
+  });
+
+  describe("response shape", () => {
+    test("should return the data, status and request config", async () => {
+      const factory = createFactory();
+      factory.mockClient.mockResolvedValue(
+        createMockResponse(
+          { id: 1 },
+          { status: 201, statusText: "Created", url: `${BASE_URL}/users` }
+        )
+      );
+
+      const result = await factory.post(
+        "/users",
+        {},
+        { headers: { "X-Custom": "value" } }
+      );
+
+      expect(result).toEqual({
+        data: { id: 1 },
+        status: 201,
+        statusText: "Created",
+        config: {
+          url: `${BASE_URL}/users`,
+          method: "POST",
+          headers: expect.any(Headers)
+        }
+      });
+      expect(new Headers(result.config.headers).get("X-Custom")).toBe("value");
     });
   });
 
@@ -519,6 +643,65 @@ describe("Fetch Api Entity Factory", () => {
     });
   });
 
+  describe("errors outside the response", () => {
+    test("should throw a FetchApiError when the request is aborted", async () => {
+      const factory = createFactory();
+      factory.mockClient.mockRejectedValue(
+        new DOMException("This operation was aborted", "AbortError")
+      );
+
+      const request = factory.get("/users");
+
+      await expect(request).rejects.toBeInstanceOf(FetchApiError);
+      await expect(request).rejects.toMatchObject({
+        httpStatusCode: HttpStatusCode.BadGateway,
+        message: "This operation was aborted"
+      });
+    });
+
+    test("should throw a FetchApiError and not call fetch when a request middleware throws", async () => {
+      const factory = createFactory({
+        request: [
+          {
+            onFulfilled: () => {
+              throw new Error("No session");
+            }
+          }
+        ]
+      });
+
+      const request = factory.get("/users");
+
+      await expect(request).rejects.toBeInstanceOf(FetchApiError);
+      await expect(request).rejects.toMatchObject({
+        httpStatusCode: HttpStatusCode.BadGateway,
+        message: "No session"
+      });
+      expect(factory.mockClient).not.toHaveBeenCalled();
+    });
+
+    test("should throw a FetchApiError when a response middleware throws another error", async () => {
+      const factory = createFactory({
+        respond: [
+          {
+            onFulfilled: () => {
+              throw new Error("Unexpected data");
+            }
+          }
+        ]
+      });
+      factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+      const request = factory.get("/users");
+
+      await expect(request).rejects.toBeInstanceOf(FetchApiError);
+      await expect(request).rejects.toMatchObject({
+        httpStatusCode: HttpStatusCode.BadGateway,
+        message: "Unexpected data"
+      });
+    });
+  });
+
   describe("safeJson", () => {
     test("should return undefined when response body is not valid JSON", async () => {
       const factory = createFactory();
@@ -643,6 +826,113 @@ describe("Fetch Api Entity Factory", () => {
           headers: expect.anything()
         })
       );
+    });
+  });
+
+  describe("request middleware changes", () => {
+    test("should use the URL and method returned by a middleware", async () => {
+      const factory = createFactory({
+        request: [
+          {
+            onFulfilled: config => ({
+              ...config,
+              url: `${config.url}/v2`,
+              method: "POST"
+            })
+          }
+        ]
+      });
+      factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+      await factory.get("/users");
+
+      expect(factory.mockClient).toHaveBeenCalledWith(
+        `${BASE_URL}/users/v2`,
+        expect.objectContaining({ method: "POST" })
+      );
+    });
+  });
+
+  describe("response middleware changes", () => {
+    test("should return the response changed by an async middleware", async () => {
+      const factory = createFactory({
+        respond: [
+          { onFulfilled: async res => ({ ...res, data: { changed: true } }) }
+        ]
+      });
+      factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+      const result = await factory.get("/users");
+
+      expect(result.data).toEqual({ changed: true });
+    });
+
+    test("should use data changed by onRejected in the error", async () => {
+      const factory = createFactory({
+        respond: [{ onRejected: res => ({ ...res, data: "changed" }) }]
+      });
+      factory.mockClient.mockResolvedValue(
+        createMockResponse("original", { status: 400, ok: false })
+      );
+
+      await expect(factory.get("/users")).rejects.toMatchObject({
+        httpStatusCode: 400,
+        detail: "changed"
+      });
+    });
+
+    test("should keep a custom error thrown by onRejected and skip the rest", async () => {
+      class NotFoundError extends FetchApiError {}
+      const error = new NotFoundError(404, "Not Found");
+      const onRejected = vi.fn(res => res);
+      const factory = createFactory({
+        respond: [
+          {
+            onRejected: () => {
+              throw error;
+            }
+          },
+          { onRejected }
+        ]
+      });
+      factory.mockClient.mockResolvedValue(
+        createMockResponse(null, { status: 404, ok: false })
+      );
+
+      await expect(factory.get("/users")).rejects.toBe(error);
+      expect(onRejected).not.toHaveBeenCalled();
+    });
+
+    test("should skip a middleware without onRejected for error responses", async () => {
+      const onFulfilled = vi.fn(res => res);
+      const onRejected = vi.fn(res => res);
+      const factory = createFactory({
+        respond: [{ onFulfilled }, { onRejected }]
+      });
+      factory.mockClient.mockResolvedValue(
+        createMockResponse(null, { status: 500, ok: false })
+      );
+
+      await expect(factory.get("/users")).rejects.toMatchObject({
+        httpStatusCode: 500
+      });
+      expect(onFulfilled).not.toHaveBeenCalled();
+      expect(onRejected).toHaveBeenCalledOnce();
+    });
+
+    test("should treat a 3xx response as an error", async () => {
+      const onFulfilled = vi.fn(res => res);
+      const onRejected = vi.fn(res => res);
+      const factory = createFactory({ respond: [{ onFulfilled, onRejected }] });
+      factory.mockClient.mockResolvedValue(
+        createMockResponse(null, { status: 300, ok: false })
+      );
+
+      await expect(factory.get("/users")).rejects.toMatchObject({
+        httpStatusCode: 300
+      });
+      expect(onFulfilled).not.toHaveBeenCalled();
+      expect(onRejected).toHaveBeenCalledOnce();
     });
   });
 

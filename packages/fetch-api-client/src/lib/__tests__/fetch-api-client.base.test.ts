@@ -37,6 +37,17 @@ describe("Fetch Api Client Base", () => {
       expect(infoSpy).toHaveBeenCalledWith("FetchApiClient initialized.");
     });
 
+    test("should log each endpoint", () => {
+      new FetchApiClientBase(mockEndpoints, undefined, logger).initialize();
+
+      expect(infoSpy).toHaveBeenCalledWith(
+        "FetchApiEntityFactory initialized for user API."
+      );
+      expect(infoSpy).toHaveBeenCalledWith(
+        "FetchApiEntityFactory initialized for company API."
+      );
+    });
+
     test("should initialize with default logger when none provided", () => {
       expect(() => new FetchApiClientBase(mockEndpoints)).not.toThrow();
     });

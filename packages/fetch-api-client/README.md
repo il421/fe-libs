@@ -260,7 +260,7 @@ export interface FetchApiClientHelperOptions {
 | `getAccessToken` | Async function called on every request. Return `undefined` to skip the auth header.                                                                    |
 | `noAuthHeader` | A sentinel header name. If present on a request, the auth header is **not** injected and the sentinel header is stripped. Useful for public endpoints. |
 | `traceId` | Included in all thrown `FetchApiError` instances for distributed tracing.                                                                              |
-| `logger` | Custom logger implementing `ILogger`. Defaults to the built-in `Logger`.                                                                               |
+| `logger` | Custom logger implementing `ILogger`. Nothing is logged if it is omitted.                                                                              |
 | `authHeader` | Auth header ovewrride. Defaults to the built-in `Authorization`.                                                                                       |
 | `tokenSchema` | Token schema. Defaults to the built-in `Bearer`.                                                                                                       |
 
@@ -728,7 +728,7 @@ export class UserService {
 }
 
 // components/user-list.component.ts
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { UserService } from '../services/user.service';
 import type { UserDto } from '../api/users.api';
