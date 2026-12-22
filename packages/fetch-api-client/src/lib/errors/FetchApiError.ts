@@ -1,5 +1,8 @@
 export class FetchApiError<Details = unknown> extends Error {
   public httpStatusCode?: number | string;
+  /** Response body, unmodified. */
+  public detail?: Details | string;
+  /** Response body flattened to a string. Nested values are not readable; use `detail` for those. */
   public details?: Details | string;
   public url?: string;
   public traceId?: string;
@@ -16,6 +19,7 @@ export class FetchApiError<Details = unknown> extends Error {
     this.httpStatusCode = httpStatusCode;
     this.message = message;
     this.traceId = traceId;
+    this.detail = details;
     this.details = FetchApiError.getErrorDetails(details);
     this.url = url;
   }

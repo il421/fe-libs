@@ -486,6 +486,19 @@ describe("Fetch Api Entity Factory", () => {
       }
     });
 
+    test("should expose the response body as detail", async () => {
+      const factory = createFactory();
+      const body = { errors: { email: ["Required"] } };
+      factory.mockClient.mockResolvedValue(
+        createMockResponse(body, { status: 422, ok: false })
+      );
+
+      await expect(factory.get("/users")).rejects.toMatchObject({
+        httpStatusCode: 422,
+        detail: body
+      });
+    });
+
     test("should handle non-JSON error response body gracefully", async () => {
       const factory = createFactory();
       factory.mockClient.mockResolvedValue({

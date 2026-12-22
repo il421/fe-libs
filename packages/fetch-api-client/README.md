@@ -448,7 +448,8 @@ try {
 ```typescript
 class FetchApiError extends Error {
   httpStatusCode?: number | string;
-  detail?: unknown;    // raw response body
+  detail?: unknown;    // response body parsed from JSON, undefined if it is not JSON
+  details?: unknown;   // response body flattened to a string, e.g. for a simple message
   url?: string;        // request URL
   traceId?: string;    // from FetchApiClientHelperOptions.traceId
 
