@@ -103,6 +103,20 @@ describe("Fetch Api Entity Factory", () => {
       expect(result.data).toEqual(data);
     });
 
+    test("should replace default headers with custom ones, ignoring case", async () => {
+      const factory = createFactory();
+      factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+      await factory.get("/users", {
+        headers: { "content-type": "text/plain", "X-Custom": "value" }
+      });
+
+      const { headers } = factory.mockClient.mock.calls[0][1];
+      expect(headers.get("Content-Type")).toBe("text/plain");
+      expect(headers.get("Accept")).toBe("application/json");
+      expect(headers.get("X-Custom")).toBe("value");
+    });
+
     test("should merge custom config with defaults", async () => {
       const factory = createFactory();
       factory.mockClient.mockResolvedValue(createMockResponse({ ok: true }));

@@ -29,9 +29,12 @@ export class AuthorizationMiddleware implements IMiddleware<FetchApiClientReques
       return { ...config, headers };
     }
 
+    // An auth header set on the request takes precedence over the token
+    if (headers.has(authHeader)) return config;
+
     const token = await getAccessToken?.();
     if (token) {
-      headers?.append(authHeader, `${tokenSchema} ${token}`);
+      headers.set(authHeader, `${tokenSchema} ${token}`);
       return {
         ...config,
         headers

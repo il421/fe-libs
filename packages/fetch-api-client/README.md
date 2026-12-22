@@ -325,6 +325,7 @@ interface IMiddleware<T> {
 
 Auto-wired as the **first** request middleware by `FetchApiClient`.
 Calls `getAccessToken()` on every request and injects `Authorization: Bearer <token>`.
+If the request already sets its own auth header, that value is kept and `getAccessToken()` is not called.
 
 **Opt out for specific requests** using `noAuthHeader`:
 

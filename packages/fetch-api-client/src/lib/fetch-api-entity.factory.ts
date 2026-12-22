@@ -119,7 +119,7 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
       const headers = new Headers(this.defaultHeaders);
       const initHeaders = new Headers(init.headers);
       initHeaders?.forEach((value: string, key: string) => {
-        headers.append(key, value);
+        headers.set(key, value);
       });
 
       const processedRequest = await this.applyRequestMiddlewares({
