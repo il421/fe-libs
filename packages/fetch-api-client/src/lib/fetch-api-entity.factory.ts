@@ -21,7 +21,8 @@ import { IMiddleware } from "./middleware";
 export class FetchApiEntityFactory implements IFetchApiClientEntity {
   constructor(
     private baseUrl: string,
-    private readonly middlewares: FetchApiClientHelperMiddlewares
+    private readonly middlewares: FetchApiClientHelperMiddlewares,
+    private readonly traceId?: string
   ) {
     this.defaultHeaders = new Headers({
       [ACCEPT_HEADER]: CONTENT_TYPE,
@@ -99,7 +100,7 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
     details: { status: string | number; data: unknown; url: string }
   ) => {
     const { status, data, url } = details;
-    return new FetchApiError(status, error.message, data, url);
+    return new FetchApiError(status, error.message, data, url, this.traceId);
   };
 
   private safeJson = async <T>(response: Response): Promise<T | undefined> => {
@@ -117,8 +118,9 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
     _url: string,
     init: RequestInit
   ): Promise<FetchApiClientResponse<T>> => {
+    let url = _url;
     try {
-      const url = getJoinedUrl(this.baseUrl, _url);
+      url = getJoinedUrl(this.baseUrl, _url);
 
       const headers = new Headers(this.defaultHeaders);
       const initHeaders = new Headers(init.headers);
@@ -173,7 +175,7 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
       if (error instanceof FetchApiError) throw error;
       throw this.mapError(
         error instanceof Error ? error : new Error(String(error)),
-        { status: HttpStatusCode.BadGateway, data: undefined, url: _url }
+        { status: HttpStatusCode.BadGateway, data: undefined, url }
       );
     }
   };
@@ -229,7 +231,9 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
     config?: WithParams<FetchApiClientEntityConfig>
   ) => {
     const { params, ...restConfig } = config || {};
-    return this.request<T>(`${url}${buildQueryString(params)}`, {
+    const query = buildQueryString(params);
+    const fullUrl = `${url}${url.includes("?") ? query.replace("?", "&") : query}`;
+    return this.request<T>(fullUrl, {
       ...restConfig,
       method: "GET"
     });

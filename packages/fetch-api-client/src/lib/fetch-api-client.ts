@@ -1,4 +1,5 @@
 import { FetchApiClientBase } from "./fetch-api-client.base";
+import { FetchApiEntityFactory } from "./fetch-api-entity.factory";
 import {
   FetchApiEndpointsConfig,
   FetchApiClientHelperMiddlewares,
@@ -15,7 +16,7 @@ export class FetchApiClient<
   constructor(
     endpoints: FetchApiEndpointsConfig<Keys>,
     middlewares?: FetchApiClientHelperMiddlewares,
-    options?: FetchApiClientHelperOptions
+    private readonly options?: FetchApiClientHelperOptions
   ) {
     const request = [
       new AuthorizationMiddleware(options),
@@ -30,6 +31,17 @@ export class FetchApiClient<
       endpoints as unknown as FetchApiEndpointsConfig<Keys>,
       { respond, request },
       options?.logger
+    );
+  }
+
+  protected override createEntity(
+    baseURL: string,
+    middlewares: FetchApiClientHelperMiddlewares
+  ) {
+    return new FetchApiEntityFactory(
+      baseURL,
+      middlewares,
+      this.options?.traceId
     );
   }
 }

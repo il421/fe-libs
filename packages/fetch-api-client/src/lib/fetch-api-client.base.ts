@@ -42,6 +42,13 @@ export class FetchApiClientBase<
     return api as unknown as Record<Keys, IFetchApiClientEntity>;
   };
 
+  protected createEntity(
+    baseURL: string,
+    middlewares: FetchApiClientHelperMiddlewares
+  ) {
+    return new FetchApiEntityFactory(baseURL, middlewares);
+  }
+
   public createInstance = (
     key: keyof FetchApiEndpointsConfig,
     config: FetchApiClientConfig
@@ -53,7 +60,7 @@ export class FetchApiClientBase<
 
     this.logger?.info(`FetchApiEntityFactory initialized for ${key} API.`);
 
-    return new FetchApiEntityFactory(baseURL, {
+    return this.createEntity(baseURL, {
       request: [
         ...this.commonRequestMiddlewares,
         ...overrideRequestMiddlewares

@@ -147,6 +147,18 @@ describe("Fetch Api Entity Factory", () => {
       );
     });
 
+    test("should add params to a URL that already has a query", async () => {
+      const factory = createFactory();
+      factory.mockClient.mockResolvedValue(createMockResponse({}));
+
+      await factory.get("/users?sort=name", { params: { page: 1, limit: 10 } });
+
+      expect(factory.mockClient).toHaveBeenCalledWith(
+        `${BASE_URL}/users?sort=name&page=1&limit=10`,
+        expect.objectContaining({ method: "GET" })
+      );
+    });
+
     test("should filter out undefined and null params", async () => {
       const factory = createFactory();
       factory.mockClient.mockResolvedValue(createMockResponse({}));
@@ -235,6 +247,24 @@ describe("Fetch Api Entity Factory", () => {
         })
       );
       expect(result.data).toEqual(responseData);
+    });
+  });
+
+  describe("types", () => {
+    test("should accept a body that differs from the response type", async () => {
+      type User = { id: number; name: string };
+      const factory = createFactory();
+      const api: IFetchApiClientEntity = factory;
+      factory.mockClient.mockImplementation(async () =>
+        createMockResponse({ id: 1, name: "Alice" })
+      );
+
+      const typed = await api.post<User>("/users", { name: "Alice" });
+      const inferred = await api.post("/users", { name: "Alice" });
+
+      expect(typed.data.id).toBe(1);
+      // The response type is still inferred from the body when it is not given
+      expect(inferred.data.name).toBe("Alice");
     });
   });
 
