@@ -338,7 +338,6 @@ interface IMiddleware<T> {
 
 Auto-wired as the **first** request middleware by `FetchApiClient`.
 Calls `getAccessToken()` on every request and injects `Authorization: Bearer <token>`.
-If the request already sets its own auth header, that value is kept and `getAccessToken()` is not called.
 
 **Opt out for specific requests** using `noAuthHeader`:
 
@@ -427,10 +426,6 @@ const client = new FetchApiClient(
 ### Error Handling
 
 `DefaultExceptionFilterMiddleware` throws a `FetchApiError` for every non-2xx response.
-Network failures, where no response arrives, are reported as a `FetchApiError` with status `502`.
-Every other error reaches you unchanged: aborts and timeouts from `signal`, and errors thrown by
-`getAccessToken` or your own middleware.
-
 Catch it by status code or use `FetchApiError.isFetchApError` to narrow the type:
 
 ```typescript
