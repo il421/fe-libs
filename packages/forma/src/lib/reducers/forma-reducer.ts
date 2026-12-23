@@ -164,6 +164,10 @@ export const formaReducer = <
 
       case BaseActions.set_error: {
         const setErrorName = action.payload.name;
+        const field = state.fields[setErrorName];
+        // An inline validate runs on every render, so the same error must not be a new state
+        if (field && field.error === action.payload.error) return state;
+
         const fieldsError: FormaState<FormValues, TError>["fields"] = {
           ...state.fields,
           [setErrorName]: {

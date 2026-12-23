@@ -19,7 +19,8 @@ describe("FormaValidator", () => {
   });
 
   const setUp = (
-    validate?: ProviderProps<FormValues>["validate"]
+    validate?: ProviderProps<FormValues>["validate"],
+    getValidate = (): typeof validate => validate
   ): {
     getState: () => FormaState<FormValues>;
     run: (step: (actions: UseFormaMethods<FormValues>) => void) => void;
@@ -38,7 +39,7 @@ describe("FormaValidator", () => {
           actions = _actions;
           return (
             <>
-              <FormaValidator<FormValues> validate={validate} />
+              <FormaValidator<FormValues> validate={getValidate()} />
               <FieldController name={EMAIL}>{() => <input />}</FieldController>
             </>
           );
@@ -70,5 +71,23 @@ describe("FormaValidator", () => {
     const { getState } = setUp();
     expect(getState().fields[EMAIL].error).toBeUndefined();
     expect(getState().invalid).toBe(false);
+  });
+
+  it("should stop rendering when validate is an inline function", () => {
+    const MAX_CALLS = 50;
+    const countedValidate = vi.fn((values: FormValues): object => {
+      if (countedValidate.mock.calls.length > MAX_CALLS) {
+        throw new Error("The form renders forever");
+      }
+      return validate(values);
+    });
+    const { getState, run } = setUp(
+      undefined,
+      () => values => countedValidate(values)
+    );
+    expect(getState().fields[EMAIL].error).toBe(REQUIRED);
+
+    run(actions => actions.setValue(EMAIL, "ann"));
+    expect(getState().fields[EMAIL].error).toBeUndefined();
   });
 });

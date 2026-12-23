@@ -273,6 +273,21 @@ describe("form-reducer", () => {
     expect(result.invalid).toBeTruthy();
   });
 
+  it.each(["Required", undefined])(
+    "should not change the state if the field error stays the same: %s",
+    error => {
+      const withField = {
+        ...state,
+        fields: { field1: { ...defaultFieldState, error } }
+      };
+      const result = formaReducer()(withField, {
+        type: BaseActions.set_error,
+        payload: { name: "field1", error }
+      });
+      expect(result).toBe(withField);
+    }
+  );
+
   it("should reset form state", () => {
     const result = formaReducer()(state, {
       type: BaseActions.reset_values,
