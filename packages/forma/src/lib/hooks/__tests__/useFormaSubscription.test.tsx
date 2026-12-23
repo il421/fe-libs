@@ -134,4 +134,22 @@ describe("useFormSubscription", () => {
     const { state, subscriptions } = result.current;
     expect(subscriptions).toContain(JSON.stringify(state.values));
   });
+
+  it("should keep the submit error itself, so a new error is a change", async () => {
+    const error = new Error("Email taken");
+    const { result } = renderHook(
+      () => useFormaSubscription({ subscriptions: { submitError: true } }),
+      {
+        wrapper: ({ children }: PropsWithChildren) => (
+          <Forma.Provider onSubmit={() => Promise.reject(error)}>
+            {() => children}
+          </Forma.Provider>
+        )
+      }
+    );
+    act(() => {
+      result.current.actions.submit();
+    });
+    await waitFor(() => expect(result.current.subscriptions).toContain(error));
+  });
 });
