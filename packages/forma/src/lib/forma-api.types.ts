@@ -2,6 +2,7 @@ import { Dispatch, ReactNode } from "react";
 
 import {
   RegisterFieldAction,
+  RegisterValidatorAction,
   ResetValuesAction,
   SetActiveAction,
   SetArrayAction,
@@ -66,6 +67,7 @@ export type FormaState<FormValues, TError = Error> = FormaMeta & {
   submitSucceeded: boolean;
   triedToSubmit: boolean;
   submitError: TError | undefined;
+  inlineValidators?: number;
 };
 
 export type FormaArrayMethods = {
@@ -86,6 +88,8 @@ export type FormaMethods<FormValues extends object = object> = {
   blur: (name: string) => void;
   registerField: (name: string) => void;
   unRegisterField: (name: string) => void;
+  registerValidator: () => void;
+  unRegisterValidator: () => void;
   submit: () => void;
   notify?: (args: NotifyArgs<FormValues>) => void;
   arrayMutators: FormaArrayMethods;
@@ -100,6 +104,8 @@ export type UseFormaMethods<FormValues extends object = object> = Pick<
   | "submit"
   | "registerField"
   | "unRegisterField"
+  | "registerValidator"
+  | "unRegisterValidator"
   | "arrayMutators"
   | "notify"
   | "focus"
@@ -128,6 +134,12 @@ export type FormaMethodsToPass<FormValues extends object = object> = {
   unRegisterField: (
     dispatch: Dispatch<RegisterFieldAction>
   ) => FormaMethods<FormValues>["unRegisterField"];
+  registerValidator: (
+    dispatch: Dispatch<RegisterValidatorAction>
+  ) => FormaMethods<FormValues>["registerValidator"];
+  unRegisterValidator: (
+    dispatch: Dispatch<RegisterValidatorAction>
+  ) => FormaMethods<FormValues>["unRegisterValidator"];
   submit: (
     dispatch: Dispatch<SetSubmittedAction | SetSubmittingAction>
   ) => FormaMethods<FormValues>["submit"];

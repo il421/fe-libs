@@ -9,6 +9,7 @@ export enum BaseActions {
   set_value = "set_value",
   set_values = "set_values",
   register_field = "register_field",
+  register_validator = "register_validator",
   set_active = "set_active",
   set_error = "set_error",
   reset_values = "reset_values",
@@ -46,6 +47,11 @@ export type SetValuesAction<Values = object> = ReducerAction<
 export type RegisterFieldAction = ReducerAction<
   BaseActions.register_field,
   { name: string; shouldUnregister?: boolean }
+>;
+
+export type RegisterValidatorAction = ReducerAction<
+  BaseActions.register_validator,
+  { shouldUnregister?: boolean }
 >;
 
 export type SetActiveAction = ReducerAction<
@@ -93,6 +99,7 @@ export type FormActions<TError> =
   | SetValueAction
   | SetValuesAction
   | RegisterFieldAction
+  | RegisterValidatorAction
   | SetActiveAction
   | SetInactiveAction
   | SetErrorAction

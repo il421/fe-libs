@@ -36,7 +36,8 @@ export const formaReducer = <
         return {
           ...defaultState,
           values: valuesToBeReset,
-          initialValues: valuesToBeReset
+          initialValues: valuesToBeReset,
+          inlineValidators: state.inlineValidators
         } as FormaState<FormValues, TError>;
       }
 
@@ -117,6 +118,16 @@ export const formaReducer = <
         return state;
       }
 
+      case BaseActions.register_validator: {
+        const inlineValidators = state.inlineValidators ?? 0;
+        return {
+          ...state,
+          inlineValidators: action.payload.shouldUnregister
+            ? inlineValidators - 1
+            : inlineValidators + 1
+        };
+      }
+
       case BaseActions.set_value:
         return getSetValueState<FormValues, TError>(state, {
           name: action.payload.name,
@@ -164,6 +175,10 @@ export const formaReducer = <
 
       case BaseActions.set_error: {
         const setErrorName = action.payload.name;
+        const field = state.fields[setErrorName];
+        // An inline validate is new on every render, so a new state for the same error would never stop
+        if (field && field.error === action.payload.error) return state;
+
         const fieldsError: FormaState<FormValues, TError>["fields"] = {
           ...state.fields,
           [setErrorName]: {

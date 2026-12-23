@@ -2,12 +2,14 @@ import {
   blur,
   focus,
   registerField,
+  registerValidator,
   reset,
   setMeta,
   setValue,
   setValues,
   submit,
-  unRegisterField
+  unRegisterField,
+  unRegisterValidator
 } from "../index";
 import { defaultState } from "../../forma-api.types";
 import { BaseActions } from "../../reducers";
@@ -85,6 +87,24 @@ describe("form-actions", () => {
     expect(dispatch).toHaveBeenCalledWith({
       payload: { name: "field3", shouldUnregister: true },
       type: BaseActions.register_field
+    });
+  });
+
+  it("registerValidator should dispatch correct type and payload", () => {
+    const dispatch = vi.fn();
+    registerValidator(dispatch)();
+    expect(dispatch).toHaveBeenCalledWith({
+      payload: {},
+      type: BaseActions.register_validator
+    });
+  });
+
+  it("unRegisterValidator should dispatch correct type and payload", () => {
+    const dispatch = vi.fn();
+    unRegisterValidator(dispatch)();
+    expect(dispatch).toHaveBeenCalledWith({
+      payload: { shouldUnregister: true },
+      type: BaseActions.register_validator
     });
   });
 

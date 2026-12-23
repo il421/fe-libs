@@ -12,6 +12,7 @@ import {
 import { useFormaMeta } from "./hooks/useFormaMeta";
 import { useFormaSubmit } from "./hooks/useFormaSubmit";
 import { useFormaValidate } from "./hooks/useFormaValidate";
+import { useFormaValidatorWarning } from "./hooks/useFormaValidatorRegister";
 import { FormActions } from "./reducers";
 
 /**
@@ -66,6 +67,8 @@ export const createFormaContext = (
         blur: methods.blur(dispatch),
         registerField: methods.registerField(dispatch),
         unRegisterField: methods.unRegisterField(dispatch),
+        registerValidator: methods.registerValidator(dispatch),
+        unRegisterValidator: methods.unRegisterValidator(dispatch),
         submit: methods.submit(dispatch),
         arrayMutators: methods.arrayMutators(dispatch),
         ...(methods.setError ? { setError: methods.setError(dispatch) } : {})
@@ -76,6 +79,7 @@ export const createFormaContext = (
     useFormaSubmit<FormValues, TError>(state, dispatch, onSubmit);
     useFormaValidate<FormValues, TError>(state, dispatch, validate);
     useFormaMeta<FormValues, TError>(dispatch, { disabled, readonly });
+    useFormaValidatorWarning<FormValues, TError>(state, validate);
 
     return (
       <Context.Provider

@@ -1,7 +1,8 @@
-import { FunctionComponent, PropsWithChildren } from "react";
+import { FunctionComponent, JSX, PropsWithChildren } from "react";
 
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
 
+import { FieldController, FormaValidator } from "../../components";
 import { Forma } from "../../Forma";
 import { UseFormaMethods } from "../../forma-api.types";
 import { useFormaContext } from "../index";
@@ -86,5 +87,143 @@ describe("useFormInternalValidator", () => {
     });
     expect(result.current?.state.invalid).toBeTruthy();
     expect(result.current?.state.fields["field1"].error).toBe("Invalid");
+  });
+});
+
+describe("useFormInternalValidator with an inline validate", () => {
+  const MAX_RENDERS = 50;
+  const NAME = "abcd";
+  const SHORT_LENGTH = 3;
+  const LONG_LENGTH = 6;
+  const TOO_SHORT = "Too short";
+
+  interface NameValues {
+    name: string;
+  }
+
+  const InlineValidator = ({ min }: { min: number }): null => {
+    useFormaInternalValidator<NameValues>(({ name }) => ({
+      name: name.length < min ? TOO_SHORT : undefined
+    }));
+    return null;
+  };
+
+  const setUp = (
+    min: number
+  ): { getError: () => string | undefined; setMin: (min: number) => void } => {
+    let renders = 0;
+    let error: string | undefined;
+
+    const Form = (props: { min: number }): JSX.Element => (
+      <Forma.Provider<NameValues>
+        initialValues={{ name: NAME }}
+        onSubmit={async () => undefined}
+      >
+        {state => {
+          renders += 1;
+          if (renders > MAX_RENDERS) throw new Error("Too many renders");
+          error = state.fields["name"]?.error;
+          return (
+            <>
+              <InlineValidator min={props.min} />
+              <FieldController name="name">{() => <input />}</FieldController>
+            </>
+          );
+        }}
+      </Forma.Provider>
+    );
+
+    const { rerender } = render(<Form min={min} />);
+    return {
+      getError: () => error,
+      setMin: next => rerender(<Form min={next} />)
+    };
+  };
+
+  it("should not render endlessly", () => {
+    const { getError } = setUp(LONG_LENGTH);
+    expect(getError()).toBe(TOO_SHORT);
+  });
+
+  it("should validate again when the validation rule changes", () => {
+    const { getError, setMin } = setUp(SHORT_LENGTH);
+    expect(getError()).toBeUndefined();
+
+    setMin(LONG_LENGTH);
+    expect(getError()).toBe(TOO_SHORT);
+  });
+});
+
+describe("useFormInternalValidator together with another validator", () => {
+  const WARNING = expect.stringContaining("not both");
+
+  const validateNothing = (): object => ({});
+
+  const setUp = (
+    providerValidate?: () => object,
+    validatorValidate?: () => object
+  ): void => {
+    render(
+      <Forma.Provider
+        validate={providerValidate}
+        onSubmit={async () => undefined}
+      >
+        {() => <FormaValidator validate={validatorValidate} />}
+      </Forma.Provider>
+    );
+  };
+
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("should warn once if both are used", () => {
+    setUp(validateNothing, validateNothing);
+    expect(console.warn).toHaveBeenCalledTimes(1);
+    expect(console.warn).toHaveBeenCalledWith(WARNING);
+  });
+
+  it("should not warn if only one is used", () => {
+    setUp(validateNothing);
+    setUp(undefined, validateNothing);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("should warn once if there are two FormaValidators", () => {
+    render(
+      <Forma.Provider onSubmit={async () => undefined}>
+        {() => (
+          <>
+            <FormaValidator validate={validateNothing} />
+            <FormaValidator validate={validateNothing} />
+          </>
+        )}
+      </Forma.Provider>
+    );
+    expect(console.warn).toHaveBeenCalledTimes(1);
+    expect(console.warn).toHaveBeenCalledWith(WARNING);
+  });
+
+  it("should not warn if one FormaValidator replaces another", () => {
+    const Form = ({ step }: { step: string }): JSX.Element => (
+      <Forma.Provider onSubmit={async () => undefined}>
+        {() => <FormaValidator key={step} validate={validateNothing} />}
+      </Forma.Provider>
+    );
+
+    const { rerender } = render(<Form step="first" />);
+    rerender(<Form step="second" />);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("should not warn in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    setUp(validateNothing, validateNothing);
+    expect(console.warn).not.toHaveBeenCalled();
   });
 });

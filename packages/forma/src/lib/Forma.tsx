@@ -4,6 +4,7 @@ import {
   insertArrayItem,
   pushArrayItem,
   registerField,
+  registerValidator,
   removeArrayItem,
   replaceArrayItems,
   reset,
@@ -12,6 +13,7 @@ import {
   setValues,
   submit,
   unRegisterField,
+  unRegisterValidator,
   unshiftArrayItem,
   updateArrayItem
 } from "./actions";
@@ -25,7 +27,9 @@ export const Forma = createFormaContext(formaReducer, {
   blur,
   reset,
   registerField,
+  registerValidator,
   unRegisterField,
+  unRegisterValidator,
   submit,
   setError,
   arrayMutators: dispatch => ({

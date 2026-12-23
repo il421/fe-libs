@@ -181,6 +181,44 @@ describe("form-reducer", () => {
     expect(result.invalid).toBeTruthy();
   });
 
+  it("should keep the same state if a field error has not changed", () => {
+    const setError = (
+      prevState: typeof state,
+      error: string | undefined
+    ): typeof state =>
+      formaReducer<typeof initialValues>()(prevState, {
+        type: BaseActions.set_error,
+        payload: { name: "field1", error }
+      });
+
+    const withError = setError(state, "error");
+
+    expect(setError(withError, "error")).toBe(withError);
+    expect(setError(withError, "another").fields.field1.error).toBe("another");
+    expect(setError(withError, undefined).fields.field1.error).toBeUndefined();
+  });
+
+  it("should count the registered validators and keep them on reset", () => {
+    const register = (
+      prevState: typeof state,
+      shouldUnregister?: boolean
+    ): typeof state =>
+      formaReducer<typeof initialValues>()(prevState, {
+        type: BaseActions.register_validator,
+        payload: { shouldUnregister }
+      });
+
+    const withTwo = register(register(state));
+    expect(withTwo).toEqual({ ...state, inlineValidators: 2 });
+    expect(register(withTwo, true).inlineValidators).toBe(1);
+
+    const afterReset = formaReducer<typeof initialValues>()(withTwo, {
+      type: BaseActions.reset_values,
+      payload: undefined
+    });
+    expect(afterReset.inlineValidators).toBe(2);
+  });
+
   it("should reset form state", () => {
     const result = formaReducer()(state, {
       type: BaseActions.reset_values,

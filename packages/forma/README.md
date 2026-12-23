@@ -168,7 +168,7 @@ The root component. Initialises the reducer-backed form state and provides it to
 | `children` | `(state: FormaState, actions: UseFormaMethods) => ReactNode` | yes | Render prop that receives the current form state and action methods. |
 | `onSubmit` | `(values: FormValues, actions: { reset, setValue }) => Promise<void>` | yes | Called when `actions.submit()` is triggered and the form is valid. Receives the current values and a limited set of actions. |
 | `initialValues` | `FormValues` | no | Starting values for all fields. Defaults to `{}`. |
-| `validate` | `(values: FormValues) => object` | no | Synchronous validation function. Return an object whose keys are field names and values are error strings. Nested objects and arrays are supported and are flattened internally. |
+| `validate` | `(values: FormValues) => object` | no | Synchronous validation function. Return an object whose keys are field names and values are error strings. Nested objects and arrays are supported and are flattened internally. Do not combine it with [`FormaValidator`](#formavalidator). |
 | `notify` | `(args: NotifyArgs) => void` | no | Called whenever a field value changes. Receives the changed field name, its new value, a `getState` snapshot, and `setValue`/`reset` actions. |
 | `isEqual` | `(prevValue: Value, value: Value) => boolean` | no | Custom equality function used by the reducer to decide whether a `setValue` call actually changed the value. Defaults to built-in deep equality. |
 | `disabled` | `boolean` | no | Propagated to all `useFieldContext` consumers as `disabledForm`. |
@@ -192,6 +192,7 @@ type FormaState<FormValues, TError = Error> = {
   submitSucceeded: boolean;
   triedToSubmit: boolean;
   submitError: TError | undefined;
+  inlineValidators?: number;
   disabled?: boolean;
   readonly?: boolean;
 };
@@ -209,6 +210,7 @@ type FormaState<FormValues, TError = Error> = {
 | `submitSucceeded` | `true` if the last `onSubmit` call resolved successfully. |
 | `triedToSubmit` | `true` after the first `submit()` call, regardless of outcome. Used by `FieldError` to gate error display. |
 | `submitError` | The error thrown by the last failed `onSubmit`, typed as `TError`. |
+| `inlineValidators` | How many `FormaValidator`s the form has now. `undefined` if it never had one. |
 | `disabled` | Mirrors the `disabled` prop on `Forma.Provider`. |
 | `readonly` | Mirrors the `readonly` prop on `Forma.Provider`. |
 
@@ -250,6 +252,8 @@ type UseFormaMethods<FormValues extends object = object> = {
   blur: (name: string) => void;
   registerField: (name: string) => void;
   unRegisterField: (name: string) => void;
+  registerValidator: () => void;
+  unRegisterValidator: () => void;
   submit: () => void;
   notify?: (args: NotifyArgs<FormValues>) => void;
   arrayMutators: FormaArrayMethods;
@@ -266,6 +270,8 @@ type UseFormaMethods<FormValues extends object = object> = {
 | `blur(name)` | Mark a field as inactive and touched. |
 | `registerField(name)` | Register a field with the form. Called automatically by `useFieldRegister`. |
 | `unRegisterField(name)` | Remove a field from the form state. Called automatically on unmount. |
+| `registerValidator()` | Register a `FormaValidator` with the form. Called automatically by `FormaValidator`. |
+| `unRegisterValidator()` | Remove a `FormaValidator` from the form state. Called automatically on unmount. |
 | `submit()` | Trigger form submission. Sets `triedToSubmit`, then calls `onSubmit` if the form is valid. |
 | `arrayMutators` | Object containing all array mutation methods — see [`useFieldArray`](#usefieldarray). |
 
@@ -708,6 +714,8 @@ interface FieldSpyWithOnChangeProps<Value> {
 ### `FormaValidator`
 
 A headless component that wires a validation function into the form via `useFormaInternalValidator`. Use it as a declarative alternative to passing `validate` directly to `Forma.Provider` — useful when the validation logic lives in a separate component or depends on props.
+
+> Use only one validator in a form: either `validate` or one `FormaValidator`, not both. Each one sets the errors of all fields, so they overwrite each other. In development, Forma warns in the console when a form has more than one.
 
 ```typescript
 type FormaValidatorProps<FormValues extends object = object> = {
