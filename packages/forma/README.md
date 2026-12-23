@@ -35,6 +35,7 @@ If this library helped you, you can buy me a coffee:
     - [FormaSpy](#formaspy)
     - [FieldSpy](#fieldspy)
     - [FormaValidator](#formavalidator)
+- [Architecture](#architecture)
 - [License](#license)
 
 ## Why?
@@ -749,6 +750,12 @@ type FormaValidatorProps<FormValues extends object = object> = {
   )}
 </Forma.Provider>
 ```
+
+---
+
+## Architecture
+
+How forma is built inside, with diagrams of the composition and the state flow: [ARCHITECTURE.md](https://github.com/il421/fe-libs/blob/main/packages/forma/ARCHITECTURE.md). Read it before you change the library.
 
 ---
 
