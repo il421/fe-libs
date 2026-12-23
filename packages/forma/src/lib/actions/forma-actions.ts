@@ -3,6 +3,7 @@ import { Dispatch } from "react";
 import {
   BaseActions,
   RegisterFieldAction,
+  RegisterValidatorAction,
   ResetValuesAction,
   SetActiveAction,
   SetErrorAction,
@@ -62,6 +63,22 @@ export const unRegisterField =
     dispatch({
       type: BaseActions.register_field,
       payload: { name, shouldUnregister: true }
+    });
+  };
+
+export const registerValidator =
+  (dispatch: Dispatch<RegisterValidatorAction>) => (): void => {
+    dispatch({
+      type: BaseActions.register_validator,
+      payload: {}
+    });
+  };
+
+export const unRegisterValidator =
+  (dispatch: Dispatch<RegisterValidatorAction>) => (): void => {
+    dispatch({
+      type: BaseActions.register_validator,
+      payload: { shouldUnregister: true }
     });
   };
 

@@ -495,6 +495,8 @@ describe("Form.Provider", () => {
       blur: method,
       registerField: method,
       unRegisterField: method,
+      registerValidator: method,
+      unRegisterValidator: method,
       submit: method,
       arrayMutators: () => ({
         push: vi.fn(),

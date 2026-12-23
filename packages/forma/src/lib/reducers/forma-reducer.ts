@@ -31,7 +31,8 @@ export const formaReducer = <
         return {
           ...defaultState,
           values: valuesToBeReset,
-          initialValues: valuesToBeReset
+          initialValues: valuesToBeReset,
+          inlineValidators: state.inlineValidators
         } as FormaState<FormValues, TError>;
       }
 
@@ -110,6 +111,16 @@ export const formaReducer = <
           }
         }
         return state;
+      }
+
+      case BaseActions.register_validator: {
+        const inlineValidators = state.inlineValidators ?? 0;
+        return {
+          ...state,
+          inlineValidators: action.payload.shouldUnregister
+            ? inlineValidators - 1
+            : inlineValidators + 1
+        };
       }
 
       case BaseActions.set_value: {

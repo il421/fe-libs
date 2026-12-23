@@ -4,6 +4,7 @@ import { ProviderProps, Validate } from "../forma-api.types";
 import { flatResultValidationResult } from "../forma-api.utils";
 import { toBracketName } from "../native-utils";
 import { useFormaSubscription } from "./useFormaSubscription";
+import { useFormaValidatorRegister } from "./useFormaValidatorRegister";
 
 export const useFormaInternalValidator = <
   FormValues extends object = object,
@@ -14,6 +15,8 @@ export const useFormaInternalValidator = <
   const { state, actions } = useFormaSubscription<FormValues>({
     subscriptions: { values: true }
   });
+
+  useFormaValidatorRegister<FormValues, TError>(validate);
 
   useEffect(() => {
     const validateFlatten: Validate<FormValues> | undefined = validate
