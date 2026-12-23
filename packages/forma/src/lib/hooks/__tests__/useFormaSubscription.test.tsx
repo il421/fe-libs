@@ -126,4 +126,12 @@ describe("useFormSubscription", () => {
       ]);
     });
   });
+
+  it("should subscribe to the whole form state without subscriptions", () => {
+    const { result } = renderHook(() => useFormaSubscription({}), {
+      wrapper: Context
+    });
+    const { state, subscriptions } = result.current;
+    expect(subscriptions).toContain(JSON.stringify(state.values));
+  });
 });

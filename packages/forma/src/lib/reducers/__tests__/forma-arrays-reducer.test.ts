@@ -278,4 +278,38 @@ describe("form-arrays-reducer", () => {
     expect(result.initialValues).toEqual({ field: [1, 2] });
     expect(result.values).toEqual({ field: [] });
   });
+
+  it("should create the list if there is none", () => {
+    const result = formaArraysReducer(
+      { ...state, initialValues: {}, values: {} },
+      {
+        type: BaseActions.set_array_mutator,
+        payload: {
+          type: ArraysMutatorsActions.push_item,
+          name: "field",
+          value: 1
+        }
+      },
+      {}
+    );
+    expect(result.values).toEqual({ field: [1] });
+  });
+
+  it("should use isEqual to decide if the list is dirty", () => {
+    const isEqual = vi.fn(() => true);
+    const result = formaArraysReducer(
+      state,
+      {
+        type: BaseActions.set_array_mutator,
+        payload: {
+          type: ArraysMutatorsActions.push_item,
+          name: "field",
+          value: 1
+        }
+      },
+      { isEqual }
+    );
+    expect(isEqual).toHaveBeenCalledWith([], [1]);
+    expect(result.fields.field.dirty).toBe(false);
+  });
 });

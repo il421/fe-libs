@@ -1,4 +1,4 @@
-import { act, render, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 
 import { Forma } from "../Forma";
 import {
@@ -7,6 +7,8 @@ import {
   ProviderProps,
   UseFormaMethods
 } from "../forma-api.types";
+import { createFormaContext } from "../forma-context";
+import { formaReducer } from "../reducers";
 
 interface TestFormValues {
   field1?: string;
@@ -324,5 +326,42 @@ describe("Form.Provider", () => {
       expect(state?.disabled).toBeTruthy();
       expect(state?.readonly).toBeTruthy();
     });
+  });
+
+  it("should render children that are not a function", () => {
+    render(
+      <Forma.Provider onSubmit={async () => undefined}>
+        {"Content" as unknown as ProviderProps["children"]}
+      </Forma.Provider>
+    );
+    expect(screen.getByText("Content")).toBeDefined();
+  });
+
+  it("should not add setError if the context is created without it", () => {
+    const method = (): (() => void) => vi.fn();
+    const { Provider } = createFormaContext(formaReducer, {
+      setValue: method,
+      setValues: method,
+      reset: method,
+      focus: method,
+      blur: method,
+      registerField: method,
+      unRegisterField: method,
+      submit: method,
+      arrayMutators: () => ({
+        push: vi.fn(),
+        unshift: vi.fn(),
+        remove: vi.fn(),
+        update: vi.fn(),
+        insert: vi.fn(),
+        replace: vi.fn()
+      })
+    });
+    const children = vi.fn(() => null);
+    render(<Provider onSubmit={async () => undefined}>{children}</Provider>);
+    expect(children).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.not.objectContaining({ setError: expect.anything() })
+    );
   });
 });

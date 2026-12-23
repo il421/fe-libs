@@ -40,11 +40,9 @@ export const useFormaSubscription = <Values extends object = object>(props: {
   const { state, actions } = useFormaContext<Values>();
 
   // Determine which subscriptions are required, defaulting if none are provided
-  const requiredSubscriptions =
-    !props.subscriptions ||
-    (!props.subscriptions && !Object.keys(props.subscriptions).length)
-      ? defaultSubscriptions
-      : props.subscriptions;
+  const requiredSubscriptions = !props.subscriptions
+    ? defaultSubscriptions
+    : props.subscriptions;
 
   // Use memoization to avoid unnecessary recalculations of subscriptions
   const subscriptions = useMemo(() => {

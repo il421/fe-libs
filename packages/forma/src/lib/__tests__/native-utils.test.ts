@@ -326,4 +326,8 @@ describe("flattenObject", () => {
       "test3.nested.field1": "error3"
     });
   });
+
+  it("should use the index as the key for a list", () => {
+    expect(flattenObject(["a", ["b"]])).toEqual({ "0": "a", "1.0": "b" });
+  });
 });
