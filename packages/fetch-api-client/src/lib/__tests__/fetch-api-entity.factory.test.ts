@@ -717,6 +717,64 @@ describe("Fetch Api Entity Factory", () => {
       const result = await factory.get("/empty");
       expect(result.data).toBeUndefined();
     });
+
+    describe("incomplete body", () => {
+      const USERS_PATH = "/users";
+      const PARTIAL_BODY = '{"id": 1, "na';
+      const CONNECTION_LOST = "terminated";
+      const REQUEST_CANCELLED = "This operation was aborted";
+
+      const createIncompleteResponse = (
+        error: Error,
+        status: HttpStatusCode
+      ): Response => {
+        const body = new ReadableStream<Uint8Array>({
+          start: (controller): void => {
+            controller.enqueue(new TextEncoder().encode(PARTIAL_BODY));
+          },
+          pull: (controller): void => controller.error(error)
+        });
+        return new Response(body, { status });
+      };
+
+      test.each([
+        ["the connection is lost", new TypeError(CONNECTION_LOST)],
+        [
+          "the request is cancelled",
+          new DOMException(REQUEST_CANCELLED, "AbortError")
+        ]
+      ])(
+        "should throw FetchApiError with BadGateway status when %s",
+        async (_case, error): Promise<void> => {
+          const factory = createFactory();
+          factory.mockClient.mockResolvedValue(
+            createIncompleteResponse(error, HttpStatusCode.Ok)
+          );
+
+          const request = factory.get(USERS_PATH);
+
+          await expect(request).rejects.toBeInstanceOf(FetchApiError);
+          await expect(request).rejects.toMatchObject({
+            httpStatusCode: HttpStatusCode.BadGateway,
+            message: error.message
+          });
+        }
+      );
+
+      test("should keep the status of an error response", async (): Promise<void> => {
+        const factory = createFactory();
+        factory.mockClient.mockResolvedValue(
+          createIncompleteResponse(
+            new TypeError(CONNECTION_LOST),
+            HttpStatusCode.InternalServerError
+          )
+        );
+
+        await expect(factory.get(USERS_PATH)).rejects.toMatchObject({
+          httpStatusCode: HttpStatusCode.InternalServerError
+        });
+      });
+    });
   });
 
   describe("request middlewares", () => {

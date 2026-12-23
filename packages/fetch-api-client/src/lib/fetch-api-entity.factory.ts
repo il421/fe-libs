@@ -139,8 +139,11 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
   private safeJson = async <T>(response: Response): Promise<T | undefined> => {
     try {
       return (await response.json()) as Promise<T>;
-    } catch {
-      return undefined;
+    } catch (error) {
+      const isNotJson = (error as Error)?.name === SyntaxError.name;
+      if (isNotJson || !response.ok) return undefined;
+      // The connection was lost or the request was cancelled, so the body is incomplete
+      throw error;
     }
   };
 
