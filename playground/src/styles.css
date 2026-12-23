@@ -1,0 +1,406 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#eef1f5, #181d26);
+  --panel: light-dark(#ffffff, #212835);
+  --ink: light-dark(#1d2736, #e3e8f0);
+  --muted: light-dark(#5b6779, #9aa7ba);
+  --line: light-dark(#cfd6e0, #3a4456);
+  --accent: light-dark(#3a4fc4, #9dacff);
+  --good: light-dark(#1d7a4c, #6fd3a0);
+  --bad: light-dark(#b8323a, #ff9095);
+  --changed: light-dark(#fff1c2, #4c4320);
+
+  --GET: light-dark(#0b7285, #66d2e4);
+  --POST: light-dark(#1d7a4c, #6fd3a0);
+  --PUT: light-dark(#7a3fb0, #cfa2f5);
+  --PATCH: light-dark(#97590a, #f2bd63);
+  --DELETE: light-dark(#b8323a, #ff9095);
+
+  --code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font:
+    15px/1.45 "Avenir Next",
+    Avenir,
+    "Segoe UI",
+    sans-serif;
+  color: var(--ink);
+  background: var(--page);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h2,
+h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+input,
+select,
+textarea {
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+pre {
+  margin: 0;
+  font: 13px/1.5 var(--code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0 0 4px;
+  font-weight: 600;
+}
+
+header {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+
+main {
+  padding: 20px;
+}
+
+.playground {
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 1200px) {
+  .playground {
+    grid-template-columns: minmax(0, 1fr) 420px;
+  }
+  .playground aside {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+  }
+}
+
+@media (max-width: 1199px) {
+  .playground aside {
+    order: -1;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.count {
+  margin-right: 16px;
+}
+
+.operations > section {
+  margin-top: 20px;
+}
+
+.operations ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each method sets one color, used by its row */
+.GET {
+  --method: var(--GET);
+}
+.POST {
+  --method: var(--POST);
+}
+.PUT {
+  --method: var(--PUT);
+}
+.PATCH {
+  --method: var(--PATCH);
+}
+.DELETE {
+  --method: var(--DELETE);
+}
+
+.operation {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--method);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  align-items: baseline;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.summary code {
+  font: 14px var(--code);
+}
+
+.summary .mark {
+  margin-left: auto;
+}
+
+.name {
+  color: var(--muted);
+}
+
+.tag {
+  flex: 0 0 54px;
+  font: 600 13px var(--code);
+  color: var(--method);
+}
+
+.details {
+  display: grid;
+  gap: 16px;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.details > p {
+  margin: 0;
+}
+
+.mark {
+  white-space: nowrap;
+}
+
+.matches {
+  color: var(--good);
+}
+
+.differs,
+.problem {
+  color: var(--bad);
+}
+
+.decide {
+  color: var(--PATCH);
+}
+
+.problem {
+  margin: 4px 0 0;
+}
+
+.none {
+  color: var(--muted);
+}
+
+.request {
+  display: grid;
+  gap: 14px;
+}
+
+.methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.method {
+  font: 600 13px var(--code);
+  color: var(--method);
+}
+
+.method[aria-pressed="true"] {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.address {
+  display: grid;
+  grid-template-columns: minmax(80px, 180px) minmax(0, 1fr) 90px;
+  gap: 6px;
+}
+
+.address input {
+  font: 14px var(--code);
+}
+
+.address .base {
+  color: var(--muted);
+}
+
+.primary {
+  border-color: var(--accent);
+  font-weight: 600;
+  color: var(--panel);
+  background: var(--accent);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px 24px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.quiet {
+  padding: 3px 8px;
+  border-color: transparent;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--accent);
+  background: none;
+}
+
+.fields textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font: 13px/1.5 var(--code);
+  resize: vertical;
+}
+
+.fields label {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.code {
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+}
+
+/* The path of one request: sent, replied, returned */
+
+.journey {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.journey section {
+  min-width: 0;
+  padding: 12px 14px;
+  border-top: 4px solid var(--accent);
+  background: var(--panel);
+}
+
+.journey .good {
+  border-top-color: var(--good);
+}
+
+.journey .bad {
+  border-top-color: var(--bad);
+}
+
+.journey pre + .none {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.journey .line {
+  margin: 0 0 8px;
+  font: 600 13px/1.5 var(--code);
+  overflow-wrap: anywhere;
+}
+
+.journey dl {
+  margin: 0 0 10px;
+  font: 12px/1.6 var(--code);
+  overflow-wrap: anywhere;
+}
+
+.journey dt,
+.journey dd {
+  display: inline;
+  margin: 0;
+}
+
+.journey dt {
+  color: var(--muted);
+}
+
+.journey dt::after {
+  content: ": ";
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+}
+
+th,
+td {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.changed {
+  background: var(--changed);
+}
