@@ -110,4 +110,23 @@ describe("useFieldMetaSubscription", () => {
       ]);
     });
   });
+
+  it("should return the error itself, so a new error is a change", async () => {
+    const ERRORS = ["Required", "Too short"];
+    const { result } = renderHook(
+      () =>
+        useFieldMetaSubscription({
+          name: "field1",
+          subscriptions: { error: true }
+        }),
+      { wrapper: Context }
+    );
+
+    for (const error of ERRORS) {
+      await act(async () => {
+        actionsPersisted?.setError("field1", error);
+      });
+      expect(result.current.subscriptions).toContain(error);
+    }
+  });
 });

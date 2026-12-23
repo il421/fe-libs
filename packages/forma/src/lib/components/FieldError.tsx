@@ -1,3 +1,4 @@
+import { FieldItemBaseState } from "../forma-api.types";
 import { getFieldErrorMessage } from "../forma-api.utils";
 import { useFormaSubscription } from "../hooks";
 import { FieldSpy } from "./FieldSpy";
@@ -9,6 +10,32 @@ interface FieldErrorProps {
   children: (error: string | undefined) => React.ReactNode;
   hideError?: boolean;
 }
+
+interface FieldErrorMessageProps extends Pick<
+  FieldErrorProps,
+  "validateOnInitialize" | "children"
+> {
+  meta?: FieldItemBaseState;
+}
+
+// Everything that decides if the error is shown, see getFieldErrorMessage
+const subscriptions = { error: true, active: true, modified: true };
+
+// Subscribes to triedToSubmit inside FieldSpy, because FieldSpy follows only the field
+const FieldErrorMessage = (
+  props: FieldErrorMessageProps
+): React.ReactElement => {
+  const { meta, validateOnInitialize, children } = props;
+  const {
+    state: { triedToSubmit }
+  } = useFormaSubscription({ subscriptions: { triedToSubmit: true } });
+
+  const error = meta
+    ? getFieldErrorMessage(meta, { triedToSubmit, validateOnInitialize })
+    : undefined;
+
+  return <>{children(error)}</>;
+};
 
 /**
  * @component FieldError
@@ -39,22 +66,18 @@ export const FieldError = <Value = unknown,>(
   props: FieldErrorProps
 ): React.ReactElement | null => {
   const { name, children, validateOnInitialize, hideError } = props;
-  const {
-    state: { triedToSubmit }
-  } = useFormaSubscription({ subscriptions: { triedToSubmit: true } });
 
   if (hideError) return null;
   return (
-    <FieldSpy<Value> name={name}>
-      {(_value, meta) => {
-        const error = meta
-          ? getFieldErrorMessage(meta, {
-              triedToSubmit,
-              validateOnInitialize
-            })
-          : undefined;
-        return children(error);
-      }}
+    <FieldSpy<Value> name={name} subscriptions={subscriptions}>
+      {(_value, meta) => (
+        <FieldErrorMessage
+          meta={meta}
+          validateOnInitialize={validateOnInitialize}
+        >
+          {children}
+        </FieldErrorMessage>
+      )}
     </FieldSpy>
   );
 };
