@@ -112,6 +112,47 @@ describe("form-reducer", () => {
     expect(resultFromAfterRegister.fields.field1).toEqual(defaultFieldState);
   });
 
+  it("should register a nested field again under its full name", () => {
+    const NESTED_FIELD = "address.city";
+    const fields = {
+      field1: defaultFieldState,
+      [NESTED_FIELD]: { ...defaultFieldState, dirty: true, registered: false }
+    };
+
+    const result = formaReducer()(
+      { ...state, fields },
+      { type: BaseActions.register_field, payload: { name: NESTED_FIELD } }
+    );
+
+    expect(result.fields).toEqual({
+      field1: defaultFieldState,
+      [NESTED_FIELD]: { ...defaultFieldState, dirty: true }
+    });
+    expect(result.dirty).toBe(true);
+  });
+
+  it("should unregister a nested field under its full name", () => {
+    const NESTED_FIELD = "address.city";
+    const fields = {
+      field1: defaultFieldState,
+      [NESTED_FIELD]: { ...defaultFieldState, dirty: true }
+    };
+
+    const result = formaReducer()(
+      { ...state, fields, dirty: true },
+      {
+        type: BaseActions.register_field,
+        payload: { name: NESTED_FIELD, shouldUnregister: true }
+      }
+    );
+
+    expect(result.fields).toEqual({
+      field1: defaultFieldState,
+      [NESTED_FIELD]: { ...defaultFieldState, dirty: true, registered: false }
+    });
+    expect(result.dirty).toBe(false);
+  });
+
   it("should unregister field with correct state", () => {
     const resultFromRegister = formaReducer()(state, {
       type: BaseActions.register_field,
