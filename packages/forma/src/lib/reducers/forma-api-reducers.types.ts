@@ -1,5 +1,3 @@
-import { FormaMeta } from "../forma-api.types";
-
 export type ReducerAction<A, P> = {
   type: A;
   payload: P;
@@ -17,8 +15,7 @@ export enum BaseActions {
   set_submit_failed = "set_submit_failed",
   set_submit_succeeded = "set_submit_succeeded",
   set_tried_to_submit = "set_tried_to_submit",
-  set_array_mutator = "set_array_mutator",
-  set_meta = "set_meta"
+  set_array_mutator = "set_array_mutator"
 }
 
 export enum ArraysMutatorsActions {
@@ -69,8 +66,6 @@ export type SetErrorAction = ReducerAction<
   { name: string; error: string | undefined }
 >;
 
-export type SetMetaAction = ReducerAction<BaseActions.set_meta, FormaMeta>;
-
 export type ResetValuesAction<Values = object> = ReducerAction<
   BaseActions.reset_values,
   Values | undefined
@@ -108,5 +103,4 @@ export type FormActions<TError> =
   | SetSubmitFailedAction<TError>
   | SetSubmitSucceedAction
   | SetSubmittedAction
-  | SetArrayAction
-  | SetMetaAction;
+  | SetArrayAction;

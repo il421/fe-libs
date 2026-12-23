@@ -4,7 +4,6 @@ import {
   registerField,
   registerValidator,
   reset,
-  setMeta,
   setValue,
   setValues,
   submit,
@@ -125,15 +124,6 @@ describe("form-actions", () => {
     expect(dispatch).toHaveBeenCalledWith({
       payload: true,
       type: BaseActions.set_tried_to_submit
-    });
-  });
-
-  it("setMeta should dispatch correct type and correct payload", () => {
-    const dispatch = vi.fn();
-    setMeta(dispatch, { disabled: true, readonly: true });
-    expect(dispatch).toHaveBeenCalledWith({
-      payload: { disabled: true, readonly: true },
-      type: BaseActions.set_meta
     });
   });
 });

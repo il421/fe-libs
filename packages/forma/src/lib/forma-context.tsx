@@ -9,7 +9,6 @@ import {
   ProviderProps,
   UseFormaMethods
 } from "./forma-api.types";
-import { useFormaMeta } from "./hooks/useFormaMeta";
 import { useFormaSubmit } from "./hooks/useFormaSubmit";
 import { useFormaValidate } from "./hooks/useFormaValidate";
 import { useFormaValidatorWarning } from "./hooks/useFormaValidatorRegister";
@@ -48,15 +47,18 @@ export const createFormaContext = (
   }: ProviderProps<FormValues, TError>) => {
     const values: FormValues = initialValues ?? ({} as FormValues);
 
-    const [state, dispatch] = useReducer<
+    const [formState, dispatch] = useReducer<
       Reducer<FormaState<FormValues, TError>, FormActions<TError>>
     >(reducer(isEqual), {
       ...defaultState,
       values,
-      initialValues: values,
-      disabled,
-      readonly
+      initialValues: values
     });
+
+    const state = useMemo<FormaState<FormValues, TError>>(
+      () => ({ ...formState, disabled, readonly }),
+      [formState, disabled, readonly]
+    );
 
     const actions = useMemo<Partial<FormaMethods<FormValues>>>(
       () => ({
@@ -79,7 +81,6 @@ export const createFormaContext = (
 
     useFormaSubmit<FormValues, TError>(state, dispatch, onSubmit);
     useFormaValidate<FormValues, TError>(state, dispatch, validate);
-    useFormaMeta<FormValues, TError>(dispatch, { disabled, readonly });
     useFormaValidatorWarning<FormValues, TError>(state, validate);
     useFormaValuesWarning(state.values);
 

@@ -405,22 +405,4 @@ describe("form-reducer", () => {
 
     expect(result.dirty).toBeTruthy(); // not it is dirty even the value we set is executable the same
   });
-
-  it("should set FormMeta ", () => {
-    const preState = {
-      ...state,
-      isSubmitting: false
-    };
-
-    expect(preState.readonly).toBeUndefined();
-    expect(preState.disabled).toBeUndefined();
-
-    const result = formaReducer()(preState, {
-      type: BaseActions.set_meta,
-      payload: { disabled: true, readonly: true }
-    });
-
-    expect(result.readonly).toBeTruthy();
-    expect(result.disabled).toBeTruthy();
-  });
 });
