@@ -1,4 +1,4 @@
-// Installs the library the way a user would, from a packed file or from npm.
+// Installs both libraries the way a user would, from a packed file or from npm.
 // Usage: node install.mjs <local|latest>
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
@@ -8,7 +8,7 @@ const mode = process.argv[2];
 const here = import.meta.dirname;
 const root = join(here, "..");
 const packed = join(root, "tmp", "playground");
-const name = "fetch-api-client";
+const names = ["fetch-api-client", "forma"];
 
 const run = (cwd, command, ...args) =>
   execFileSync(command, args, {
@@ -17,12 +17,9 @@ const run = (cwd, command, ...args) =>
     stdio: ["ignore", "pipe", "inherit"]
   });
 
-const packLocal = () => {
-  console.log("Building and packing the local package...");
+const packLocal = name => {
+  console.log(`Building and packing the local ${name}...`);
   run(root, "npx", "nx", "build", `@fe-libs/${name}`);
-
-  rmSync(packed, { recursive: true, force: true });
-  mkdirSync(packed, { recursive: true });
 
   const output = run(
     join(root, "packages", name),
@@ -40,12 +37,17 @@ if (mode !== "local" && mode !== "latest") {
   process.exit(1);
 }
 
-const source = mode === "local" ? packLocal() : `@fe-libs/${name}@latest`;
+rmSync(packed, { recursive: true, force: true });
+mkdirSync(packed, { recursive: true });
+
+const sources = names.map(name =>
+  mode === "local" ? packLocal(name) : `@fe-libs/${name}@latest`
+);
 
 // Start clean: npm can keep the old copy when the version number is the same
 rmSync(join(here, "node_modules"), { recursive: true, force: true });
 
-console.log(`Installing ${source}`);
+console.log(`Installing ${sources.join(" and ")}`);
 run(
   here,
   "npm",
@@ -55,5 +57,5 @@ run(
   "--no-audit",
   "--no-fund",
   "--prefer-online",
-  source
+  ...sources
 );

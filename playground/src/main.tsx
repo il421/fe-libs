@@ -1,20 +1,53 @@
+import { type ComponentType, type JSX, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { FetchPlayground } from "./fetch/FetchPlayground";
+import { FormaPlayground } from "./forma/FormaPlayground";
 import "./styles.css";
 
 // Set in vite.config.mjs from what is really installed
-declare const __LIB__: { name: string; version: string; source: string };
+declare const __LIBS__: {
+  name: keyof typeof playgrounds;
+  version: string;
+  source: string;
+}[];
 
-createRoot(document.getElementById("root")!).render(
-  <>
-    <header>
-      {__LIB__.name}{" "}
-      <small>
-        {__LIB__.version} from {__LIB__.source}
-      </small>
-    </header>
-    <main>
-      <FetchPlayground />
-    </main>
-  </>
-);
+const playgrounds = {
+  "fetch-api-client": FetchPlayground,
+  forma: FormaPlayground
+} satisfies Record<string, ComponentType>;
+
+const App = (): JSX.Element => {
+  const [selected, setSelected] = useState(__LIBS__[0].name);
+
+  return (
+    <>
+      <header className="tabs" role="tablist">
+        {__LIBS__.map(({ name, version, source }) => (
+          <button
+            key={name}
+            role="tab"
+            aria-selected={name === selected}
+            onClick={() => setSelected(name)}
+          >
+            {name}{" "}
+            <small>
+              {version} from {source}
+            </small>
+          </button>
+        ))}
+      </header>
+      <main>
+        {__LIBS__.map(({ name }) => {
+          const Playground = playgrounds[name];
+          return (
+            <div key={name} role="tabpanel" hidden={name !== selected}>
+              <Playground />
+            </div>
+          );
+        })}
+      </main>
+    </>
+  );
+};
+
+createRoot(document.getElementById("root")!).render(<App />);
