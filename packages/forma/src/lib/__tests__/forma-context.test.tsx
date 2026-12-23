@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 
+import { FieldController } from "../components";
 import { Forma } from "../Forma";
 import {
   FormaMethods,
@@ -326,6 +327,77 @@ describe("Form.Provider", () => {
       expect(state?.disabled).toBeTruthy();
       expect(state?.readonly).toBeTruthy();
     });
+  });
+
+  describe("validate", () => {
+    const ERROR = "Required";
+
+    const CASES: [string, object, object][] = [
+      ["tags[0]", { tags: [""] }, { tags: [ERROR] }],
+      ["tags[1]", { tags: ["a", ""] }, { tags: [undefined, ERROR] }],
+      ["tags[0]", { tags: [""] }, { tags: { 0: ERROR } }],
+      ["tags[0]", { tags: [""] }, { "tags[0]": ERROR }],
+      ["tags", { tags: [] }, { tags: ERROR }],
+      ["rows[0][0]", { rows: [[""]] }, { rows: [[ERROR]] }],
+      [
+        "people[0].name",
+        { people: [{ name: "" }] },
+        { people: [{ name: ERROR }] }
+      ],
+      ["byYear.2024", { byYear: { 2024: "" } }, { byYear: { 2024: ERROR } }],
+      [
+        "byYear.2024.sum",
+        { byYear: { 2024: { sum: "" } } },
+        { byYear: { 2024: { sum: ERROR } } }
+      ]
+    ];
+
+    const submit = async (
+      name: string,
+      initialValues: object,
+      validate: () => object
+    ): Promise<{
+      getState: () => FormaState<object>;
+      onSubmit: () => Promise<void>;
+    }> => {
+      const onSubmit = vi.fn(async () => undefined);
+      let state: FormaState<object>;
+      let actions: UseFormaMethods;
+
+      render(
+        <Forma.Provider
+          initialValues={initialValues}
+          validate={validate}
+          onSubmit={onSubmit}
+        >
+          {(_state, _actions) => {
+            state = _state;
+            actions = _actions;
+            return (
+              <FieldController name={name}>{() => <input />}</FieldController>
+            );
+          }}
+        </Forma.Provider>
+      );
+      await act(async () => {
+        actions.submit();
+      });
+
+      return { getState: () => state, onSubmit };
+    };
+
+    it.each(CASES)(
+      "should set the error of %s and stop the submit (%j, %j)",
+      async (name, initialValues, errors) => {
+        const { getState, onSubmit } = await submit(
+          name,
+          initialValues,
+          () => errors
+        );
+        expect(getState().fields[name].error).toBe(ERROR);
+        expect(onSubmit).not.toHaveBeenCalled();
+      }
+    );
   });
 
   it("should render children that are not a function", () => {

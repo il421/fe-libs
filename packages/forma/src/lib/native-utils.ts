@@ -1,6 +1,7 @@
 const LIST_INDEX = /\[(\d+)\]/g;
 const LIST_INDEX_START = "[";
 const OBJECT_TAG = "[object Object]";
+const DOT_INDEX = /\.(\d+)(?=\.|$)/g;
 
 const parsePath = (path: string): string[] =>
   path.replace(LIST_INDEX, ".$1").split(".").filter(Boolean);
@@ -12,6 +13,10 @@ const parsePathWithBrackets = (path: string): string[] =>
 // A name with a dot or brackets can also be a key itself: { "address.city": "" }
 const hasKey = (obj: unknown, key: string): obj is Record<string, unknown> =>
   obj !== null && typeof obj === "object" && key in obj;
+
+// "tags.0" and "tags[0]" are the same field, so both become "tags[0]"
+export const toBracketName = (name: string): string =>
+  name.replace(DOT_INDEX, "[$1]");
 
 export const getByPath = (obj: unknown, path: string): unknown => {
   if (hasKey(obj, path)) return obj[path];

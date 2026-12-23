@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { ProviderProps, Validate } from "../forma-api.types";
 import { flatResultValidationResult } from "../forma-api.utils";
+import { toBracketName } from "../native-utils";
 import { useFormaSubscription } from "./useFormaSubscription";
 
 export const useFormaInternalValidator = <
@@ -23,7 +24,7 @@ export const useFormaInternalValidator = <
       const errors = validateFlatten(state.values);
 
       for (const key in state.fields) {
-        actions.setError(key, errors[key]);
+        actions.setError(key, errors[toBracketName(key)]);
       }
     }
     // ⚠️ Dependencies:

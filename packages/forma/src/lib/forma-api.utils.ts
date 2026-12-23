@@ -1,4 +1,10 @@
-import { cloneDeep, flattenObject, isDeepEqual, setByPath } from "./native-utils";
+import {
+  cloneDeep,
+  flattenObject,
+  isDeepEqual,
+  setByPath,
+  toBracketName
+} from "./native-utils";
 
 import { FieldItemBaseState, FormaState } from "./forma-api.types";
 import { SetValuePayload } from "./reducers";
@@ -124,11 +130,10 @@ export const flatResultValidationResult =
     //flatten nested objects/arrays to path keys
     const flatErrors = flattenObject(validate(formValues)) as Record<string, string>;
 
-    //replace .0. array indexes with [0].
+    //replace .0 array indexes with [0]
     const flatResultWithKeysMapped: Record<string, string> = {};
     for (const key in flatErrors) {
-      const newKey = key.replace(/\.(\d+)\./g, "[$1]."); // Replace "old" with "new" in the key
-      flatResultWithKeysMapped[newKey] = flatErrors[key];
+      flatResultWithKeysMapped[toBracketName(key)] = flatErrors[key];
     }
     return flatResultWithKeysMapped;
   };
