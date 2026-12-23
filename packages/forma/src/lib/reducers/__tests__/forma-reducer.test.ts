@@ -413,4 +413,100 @@ describe("form-reducer", () => {
     expect(result.values).toEqual({ ...initialValues, field1: "changed" });
     expect(result.fields.field1.dirty).toBe(false);
   });
+
+  describe("dirty of the fields inside a set value", () => {
+    type FormValues = {
+      name: string;
+      address: { city: string; zip: string };
+      people: { email: string }[];
+    };
+
+    const CITY = "address.city";
+    const EMAIL = "people[0].email";
+    const FIELD_NAMES = ["name", CITY, "address.zip", EMAIL];
+    const INITIAL_VALUES: FormValues = {
+      name: "Ann",
+      address: { city: "Auckland", zip: "1010" },
+      people: [{ email: "ann" }]
+    };
+    const SAVED_ADDRESS = { city: "Wellington", zip: "1010" };
+    const nestedState: FormaState<FormValues> = {
+      ...defaultState,
+      values: INITIAL_VALUES,
+      initialValues: INITIAL_VALUES,
+      fields: Object.fromEntries(
+        FIELD_NAMES.map(name => [name, defaultFieldState])
+      )
+    };
+
+    const getDirtyFields = ({ fields }: FormaState<FormValues>): string[] =>
+      FIELD_NAMES.filter(name => fields[name].dirty);
+
+    it.each<[string, FormActions<Error>, string[]]>([
+      [
+        "set_values with an object",
+        {
+          type: BaseActions.set_values,
+          payload: { ...INITIAL_VALUES, address: SAVED_ADDRESS }
+        },
+        [CITY]
+      ],
+      [
+        "set_value with an object",
+        {
+          type: BaseActions.set_value,
+          payload: { name: "address", value: SAVED_ADDRESS }
+        },
+        [CITY]
+      ],
+      [
+        "set_values with a list",
+        {
+          type: BaseActions.set_values,
+          payload: { ...INITIAL_VALUES, people: [{ email: "bob" }] }
+        },
+        [EMAIL]
+      ],
+      [
+        "set_values with the same values",
+        { type: BaseActions.set_values, payload: INITIAL_VALUES },
+        []
+      ]
+    ])(
+      "should mark only the changed fields after %s",
+      (_case, action, dirtyFields) => {
+        const result = formaReducer<FormValues>()(nestedState, action);
+        expect(getDirtyFields(result)).toEqual(dirtyFields);
+        expect(result.dirty).toBe(dirtyFields.length > 0);
+      }
+    );
+
+    it("should not be dirty after the initial object is set back", () => {
+      const withNewCity = formaReducer<FormValues>()(nestedState, {
+        type: BaseActions.set_value,
+        payload: { name: CITY, value: "Wellington" }
+      });
+      expect(withNewCity.dirty).toBe(true);
+
+      const result = formaReducer<FormValues>()(withNewCity, {
+        type: BaseActions.set_values,
+        payload: INITIAL_VALUES
+      });
+      expect(getDirtyFields(result)).toEqual([]);
+      expect(result.dirty).toBe(false);
+    });
+
+    it("should use isEqual", () => {
+      const isEqual = (prevValue: unknown, value: unknown): boolean =>
+        JSON.stringify(prevValue).toLowerCase() ===
+        JSON.stringify(value).toLowerCase();
+
+      const result = formaReducer<FormValues>(isEqual)(nestedState, {
+        type: BaseActions.set_value,
+        payload: { name: "address", value: { city: "AUCKLAND", zip: "1010" } }
+      });
+      expect(result.values.address.city).toBe("AUCKLAND");
+      expect(result.dirty).toBe(false);
+    });
+  });
 });

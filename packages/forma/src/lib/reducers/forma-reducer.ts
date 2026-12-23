@@ -9,7 +9,8 @@ import {
   getSetValueState,
   isDirty,
   isFieldEqual,
-  isInvalid
+  isInvalid,
+  updateInnerFields
 } from "../forma-api.utils";
 import { BaseActions, FormActions } from "./forma-api-reducers.types";
 import { formaArraysReducer } from "./forma-arrays-reducer";
@@ -111,8 +112,8 @@ export const formaReducer = <
         return state;
       }
 
-      case BaseActions.set_value:
-        return getSetValueState<FormValues, TError>(state, {
+      case BaseActions.set_value: {
+        const newState = getSetValueState<FormValues, TError>(state, {
           name: action.payload.name,
           value: action.payload.value as FormValues[keyof FormValues],
           dirty: isEqual
@@ -125,19 +126,22 @@ export const formaReducer = <
                 action.payload.value
               )
         });
+        return updateInnerFields(newState, action.payload.name, isEqual);
+      }
 
       case BaseActions.set_values: {
         const valuesEntries = Object.entries(action.payload);
         return valuesEntries.reduce((prevState, item) => {
           const [name, value] = item;
 
-          return getSetValueState(prevState, {
+          const newState = getSetValueState(prevState, {
             name,
             value,
             dirty: isEqual
               ? !isEqual(getByPath(state.initialValues, name), value)
               : !isFieldEqual(getByPath(state.initialValues, name), value)
           });
+          return updateInnerFields(newState, name, isEqual);
         }, state);
       }
 

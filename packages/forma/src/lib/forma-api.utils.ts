@@ -1,6 +1,7 @@
 import {
   cloneDeep,
   flattenObject,
+  getByPath,
   isDeepEqual,
   setByPath,
   toBracketName
@@ -130,6 +131,34 @@ export const getSetValueState = <
     dirty: isDirty(fields),
     invalid: isInvalid(fields)
   };
+};
+
+// Setting "address" also changes the fields inside it, such as "address.city"
+export const updateInnerFields = <
+  FormValues extends object,
+  TError extends Error
+>(
+  state: FormaState<FormValues, TError>,
+  parentName: string,
+  isEqual: (prevValue: unknown, value: unknown) => boolean = isFieldEqual
+): FormaState<FormValues, TError> => {
+  const { values, initialValues } = state;
+
+  const fields = Object.fromEntries(
+    Object.entries(state.fields).map(([name, field]) => {
+      const isInside =
+        name.startsWith(`${parentName}.`) || name.startsWith(`${parentName}[`);
+      if (!isInside) return [name, field];
+
+      const dirty = !isEqual(
+        getByPath(initialValues, name),
+        getByPath(values, name)
+      );
+      return [name, { ...field, dirty }];
+    })
+  );
+
+  return { ...state, fields, dirty: isDirty(fields) };
 };
 
 export const flatResultValidationResult =

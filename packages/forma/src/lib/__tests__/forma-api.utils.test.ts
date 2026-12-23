@@ -6,7 +6,8 @@ import {
   isFieldEqual,
   isInvalid,
   removeItemFields,
-  updateField
+  updateField,
+  updateInnerFields
 } from "../forma-api.utils";
 
 describe("getErrorMessage", () => {
@@ -302,5 +303,25 @@ describe("removeItemFields", () => {
       "tags2[0]",
       "groups[0].tags[0]"
     ]);
+  });
+});
+
+describe("updateInnerFields", () => {
+  it("should update dirty only for the fields inside the parent", () => {
+    const state = {
+      ...defaultState,
+      initialValues: { address: { city: "a" }, address2: { city: "a" } },
+      values: { address: { city: "b" }, address2: { city: "b" } },
+      fields: {
+        "address.city": defaultFieldState,
+        "address2.city": defaultFieldState
+      }
+    };
+
+    const { fields, dirty } = updateInnerFields(state, "address");
+
+    expect(fields["address.city"].dirty).toBe(true);
+    expect(fields["address2.city"].dirty).toBe(false);
+    expect(dirty).toBe(true);
   });
 });
