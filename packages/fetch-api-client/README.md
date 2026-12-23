@@ -258,7 +258,7 @@ export interface FetchApiClientHelperOptions {
 | Option | Description                                                                                                                                            |
 |--------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `getAccessToken` | Async function called on every request. Return `undefined` to skip the auth header.                                                                    |
-| `noAuthHeader` | A sentinel header name. If present on a request, the auth header is **not** injected and the sentinel header is stripped. Useful for public endpoints. |
+| `noAuthHeader` | A sentinel header name. If present on a request, **no** auth header is sent, whoever set it, and the sentinel header is stripped. Designed for public endpoints. |
 | `traceId` | Included in all thrown `FetchApiError` instances for distributed tracing.                                                                              |
 | `logger` | Custom logger implementing `ILogger`. Nothing is logged if it is omitted.                                                                              |
 | `authHeader` | Auth header ovewrride. Defaults to the built-in `Authorization`.                                                                                       |
@@ -339,6 +339,21 @@ interface IMiddleware<T> {
 
 Auto-wired as the **first** request middleware by `FetchApiClient`.
 Calls `getAccessToken()` on every request and injects `Authorization: Bearer <token>`.
+
+**Which Authorization is sent** with `FetchApiClient`, from the strongest rule to the weakest:
+
+1. `noAuthHeader` on the request: none. It wipes out the token, any value set by a middleware, and the request's own header.
+2. An `Authorization` header on the request: that value. It replaces the values set by all middlewares.
+3. A custom request middleware that sets `Authorization`: its value replaces the default token. `overrideMiddlewares` run last, so they also replace global middlewares.
+4. Otherwise, the default token.
+
+The same rules apply to the header named in `authHeader`.
+`FetchApiClientBase` does not apply these rules: your own middlewares decide what is sent.
+
+```typescript
+// Sends "Basic abc123" instead of the token
+api.users.get('/me', { headers: { Authorization: 'Basic abc123' } });
+```
 
 **Opt out for specific requests** using `noAuthHeader`:
 

@@ -4,12 +4,14 @@ import { buildQueryString, getJoinedUrl } from "./utils/query.utils";
 import { FetchApiError } from "./errors";
 import {
   ACCEPT_HEADER,
+  AUTH_HEADER,
   CONTENT_TYPE,
   CONTENT_TYPE_HEADER
 } from "./fetch-api-client.constants";
 import {
   FetchApiClientEntityConfig,
   FetchApiClientHelperMiddlewares,
+  FetchApiClientHelperOptions,
   FetchApiClientRequest,
   FetchApiClientResponse,
   IFetchApiClientEntity,
@@ -22,7 +24,7 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
   constructor(
     private baseUrl: string,
     private readonly middlewares: FetchApiClientHelperMiddlewares,
-    private readonly traceId?: string
+    private readonly options?: Partial<FetchApiClientHelperOptions>
   ) {
     this.defaultHeaders = new Headers({
       [ACCEPT_HEADER]: CONTENT_TYPE,
@@ -47,6 +49,31 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
         ),
       Promise.resolve(request)
     );
+  };
+
+  // Runs after all middlewares, so none of them can override the request's own choice
+  private applyRequestAuth = (
+    headers: RequestInit["headers"],
+    requestHeaders: Headers
+  ): RequestInit["headers"] => {
+    if (!this.options) return headers;
+
+    const { authHeader = AUTH_HEADER, noAuthHeader } = this.options;
+    const authHeaders = [AUTH_HEADER, authHeader];
+    const result = new Headers(headers);
+
+    if (noAuthHeader && requestHeaders.has(noAuthHeader)) {
+      authHeaders.forEach(name => result.delete(name));
+      return result;
+    }
+
+    const ownAuthHeaders = authHeaders.filter(name => requestHeaders.has(name));
+    if (!ownAuthHeaders.length) return headers;
+
+    ownAuthHeaders.forEach(name =>
+      result.set(name, requestHeaders.get(name) as string)
+    );
+    return result;
   };
 
   private applyResponseMiddleware = (
@@ -100,7 +127,13 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
     details: { status: string | number; data: unknown; url: string }
   ) => {
     const { status, data, url } = details;
-    return new FetchApiError(status, error.message, data, url, this.traceId);
+    return new FetchApiError(
+      status,
+      error.message,
+      data,
+      url,
+      this.options?.traceId
+    );
   };
 
   private safeJson = async <T>(response: Response): Promise<T | undefined> => {
@@ -141,7 +174,7 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
 
       const processedInit: RequestInit = {
         ...init,
-        headers: processedRequest.headers,
+        headers: this.applyRequestAuth(processedRequest.headers, initHeaders),
         method: processedRequest.method
       };
 
