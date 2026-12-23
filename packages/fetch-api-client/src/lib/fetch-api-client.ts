@@ -41,7 +41,8 @@ export class FetchApiClient<
     return new FetchApiEntityFactory(
       baseURL,
       middlewares,
-      this.options?.traceId
+      this.options?.traceId,
+      this.options ?? {}
     );
   }
 }
