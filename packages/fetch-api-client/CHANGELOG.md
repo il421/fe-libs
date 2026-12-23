@@ -1,3 +1,14 @@
+## 0.2.1 (2026-12-23)
+
+### 🩹 Fixes
+
+- throw when the response body is incomplete ([#40](https://github.com/il421/fe-libs/pull/40))
+- apply the authorization rules after all middlewares ([#38](https://github.com/il421/fe-libs/pull/38))
+
+### ❤️ Thank You
+
+- Ilya Suglobov @il421
+
 ## 0.2.0 (2026-12-22)
 
 ### 🚀 Features
