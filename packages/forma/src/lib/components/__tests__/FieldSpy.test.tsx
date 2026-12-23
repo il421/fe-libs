@@ -57,4 +57,73 @@ describe("FieldSpy", () => {
     });
     expect(content).not.toHaveBeenCalled();
   });
+
+  describe("onChange", () => {
+    const NAME = "name";
+    const INITIAL_NAME = "Ann";
+    const NEW_NAME = "Bob";
+
+    const setUp = (
+      props: Pick<React.ComponentProps<typeof FieldSpy>, "equal"> = {}
+    ): {
+      onChange: ReturnType<typeof vi.fn>;
+      container: HTMLElement;
+      run: (step: (actions: UseFormaMethods) => void) => void;
+    } => {
+      const onChange = vi.fn();
+      let actions: UseFormaMethods;
+      const { container } = render(
+        <Forma.Provider<object>
+          initialValues={{ [NAME]: INITIAL_NAME }}
+          onSubmit={async () => undefined}
+        >
+          {(_state, _actions) => {
+            actions = _actions;
+            return <FieldSpy name={NAME} onChange={onChange} {...props} />;
+          }}
+        </Forma.Provider>
+      );
+      return {
+        onChange,
+        container,
+        run: step =>
+          act(() => {
+            step(actions);
+          })
+      };
+    };
+
+    it("should be called only when the value of the field changes", () => {
+      const { onChange, container, run } = setUp();
+      run(actions => actions.setValue("city", "Auckland"));
+      run(actions => actions.focus(NAME));
+      run(actions => actions.setValue(NAME, INITIAL_NAME));
+      expect(onChange).not.toHaveBeenCalled();
+
+      run(actions => actions.setValue(NAME, NEW_NAME));
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(
+        NEW_NAME,
+        expect.objectContaining({ dirty: true, modified: true })
+      );
+      expect(container.innerHTML).toBe("");
+    });
+
+    it("should use equal to decide if the value has changed", () => {
+      const equal = vi.fn(
+        (newValue?: unknown, oldValue?: unknown) =>
+          String(newValue).toLowerCase() === String(oldValue).toLowerCase()
+      );
+      const { onChange, run } = setUp({ equal });
+      run(actions => actions.setValue(NAME, INITIAL_NAME.toUpperCase()));
+      expect(equal).toHaveBeenLastCalledWith(
+        INITIAL_NAME.toUpperCase(),
+        INITIAL_NAME
+      );
+      expect(onChange).not.toHaveBeenCalled();
+
+      run(actions => actions.setValue(NAME, NEW_NAME));
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+  });
 });

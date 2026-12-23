@@ -12,7 +12,10 @@ export default defineConfig(() => ({
     reporters: ["default"],
     coverage: {
       reportsDirectory: "./test-output/vitest/coverage",
-      provider: "v8" as const
+      provider: "v8" as const,
+      // Also counts files that no test imports
+      include: ["src/**/*.{ts,tsx}"],
+      thresholds: { 100: true }
     }
   }
 }));

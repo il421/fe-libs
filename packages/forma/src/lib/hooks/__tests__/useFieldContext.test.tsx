@@ -92,4 +92,15 @@ describe("useFieldContext", () => {
 
     expect(result.current.value).toBe("1");
   });
+
+  it("should mark the field as active on focus and touched after blur", () => {
+    const { result } = renderHook(() => useFieldContext("field1"), {
+      wrapper: Context
+    });
+    act(() => result.current.focusField());
+    expect(result.current.meta).toMatchObject({ active: true, touched: true });
+
+    act(() => result.current.blurField());
+    expect(result.current.meta).toMatchObject({ active: false, touched: true });
+  });
 });

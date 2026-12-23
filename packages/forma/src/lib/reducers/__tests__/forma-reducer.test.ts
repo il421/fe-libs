@@ -3,7 +3,12 @@ import {
   defaultState,
   FormaState
 } from "../../forma-api.types";
-import { ArraysMutatorsActions, BaseActions, formaReducer } from "../index";
+import {
+  ArraysMutatorsActions,
+  BaseActions,
+  FormActions,
+  formaReducer
+} from "../index";
 
 const initialValues = { field1: "test", field2: true };
 const state: FormaState<{ field1: string; field2: boolean }> = Object.freeze({
@@ -384,5 +389,31 @@ describe("form-reducer", () => {
 
     expect(result.readonly).toBeTruthy();
     expect(result.disabled).toBeTruthy();
+  });
+
+  it.each([
+    ["a registered field is registered again", "field1", false],
+    ["an unknown field is unregistered", "field2", true]
+  ])("should not change the state when %s", (_case, name, shouldUnregister) => {
+    const registered = { ...state, fields: { field1: defaultFieldState } };
+    const result = formaReducer()(registered, {
+      type: BaseActions.register_field,
+      payload: { name, shouldUnregister }
+    });
+    expect(result).toBe(registered);
+  });
+
+  it("should not change the state for an unknown action", () => {
+    const action = { type: "unknown" } as unknown as FormActions<Error>;
+    expect(formaReducer()(state, action)).toBe(state);
+  });
+
+  it("should use isEqual when values are set", () => {
+    const result = formaReducer(() => true)(state, {
+      type: BaseActions.set_values,
+      payload: { field1: "changed" }
+    });
+    expect(result.values).toEqual({ ...initialValues, field1: "changed" });
+    expect(result.fields.field1.dirty).toBe(false);
   });
 });
