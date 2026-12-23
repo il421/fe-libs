@@ -4,7 +4,7 @@ import { act, render, renderHook } from "@testing-library/react";
 
 import { FieldController, FormaValidator } from "../../components";
 import { Forma } from "../../Forma";
-import { UseFormaMethods } from "../../forma-api.types";
+import { FormaState, UseFormaMethods } from "../../forma-api.types";
 import { useFormaContext } from "../index";
 import { useFormaInternalValidator } from "../index";
 
@@ -226,4 +226,74 @@ describe("useFormInternalValidator together with another validator", () => {
     setUp(validateNothing, validateNothing);
     expect(console.warn).not.toHaveBeenCalled();
   });
+});
+
+describe("useFormInternalValidator with lists and numbered keys", () => {
+  const ERROR = "Required";
+
+  const CASES: [string, object, object][] = [
+    ["tags[0]", { tags: [""] }, { tags: [ERROR] }],
+    ["tags[1]", { tags: ["a", ""] }, { tags: [undefined, ERROR] }],
+    ["tags[0]", { tags: [""] }, { tags: { 0: ERROR } }],
+    ["tags[0]", { tags: [""] }, { "tags[0]": ERROR }],
+    ["tags", { tags: [] }, { tags: ERROR }],
+    ["rows[0][0]", { rows: [[""]] }, { rows: [[ERROR]] }],
+    [
+      "people[0].name",
+      { people: [{ name: "" }] },
+      { people: [{ name: ERROR }] }
+    ],
+    ["byYear.2024", { byYear: { 2024: "" } }, { byYear: { 2024: ERROR } }],
+    [
+      "byYear.2024.sum",
+      { byYear: { 2024: { sum: "" } } },
+      { byYear: { 2024: { sum: ERROR } } }
+    ]
+  ];
+
+  const submit = async (
+    name: string,
+    initialValues: object,
+    validate: () => object
+  ): Promise<{
+    getState: () => FormaState<object>;
+    onSubmit: () => Promise<void>;
+  }> => {
+    const onSubmit = vi.fn(async () => undefined);
+    let state: FormaState<object>;
+    let actions: UseFormaMethods;
+
+    render(
+      <Forma.Provider initialValues={initialValues} onSubmit={onSubmit}>
+        {(_state, _actions) => {
+          state = _state;
+          actions = _actions;
+          return (
+            <>
+              <FormaValidator validate={validate} />
+              <FieldController name={name}>{() => <input />}</FieldController>
+            </>
+          );
+        }}
+      </Forma.Provider>
+    );
+    await act(async () => {
+      actions.submit();
+    });
+
+    return { getState: () => state, onSubmit };
+  };
+
+  it.each(CASES)(
+    "should set the error of %s and stop the submit (%j, %j)",
+    async (name, initialValues, errors) => {
+      const { getState, onSubmit } = await submit(
+        name,
+        initialValues,
+        () => errors
+      );
+      expect(getState().fields[name].error).toBe(ERROR);
+      expect(onSubmit).not.toHaveBeenCalled();
+    }
+  );
 });

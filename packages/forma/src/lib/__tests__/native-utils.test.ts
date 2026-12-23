@@ -3,7 +3,8 @@ import {
   flattenObject,
   getByPath,
   isDeepEqual,
-  setByPath
+  setByPath,
+  toBracketName
 } from "../native-utils";
 
 describe("getByPath", () => {
@@ -245,5 +246,18 @@ describe("flattenObject", () => {
       "test2.0.nested.0.field1": "error2",
       "test3.nested.field1": "error3"
     });
+  });
+});
+
+describe("toBracketName", () => {
+  it.each([
+    ["tags.0", "tags[0]"],
+    ["rows.0.1", "rows[0][1]"],
+    ["people.0.name", "people[0].name"],
+    ["tags[0]", "tags[0]"],
+    ["address.city", "address.city"],
+    ["address.line2", "address.line2"]
+  ])("should change %s to %s", (name, expected) => {
+    expect(toBracketName(name)).toBe(expected);
   });
 });

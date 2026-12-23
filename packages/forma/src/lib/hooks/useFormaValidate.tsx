@@ -2,6 +2,7 @@ import { Dispatch, useEffect } from "react";
 
 import { FormaState, ProviderProps, Validate } from "../forma-api.types";
 import { flatResultValidationResult } from "../forma-api.utils";
+import { toBracketName } from "../native-utils";
 import { BaseActions, FormActions } from "../reducers";
 
 //⚠️ Should be removed if useFormInternalValidator works as expected.
@@ -24,7 +25,7 @@ export const useFormaValidate = <
       for (const key in state.fields) {
         dispatch({
           type: BaseActions.set_error,
-          payload: { name: key, error: errors[key] }
+          payload: { name: key, error: errors[toBracketName(key)] }
         });
       }
     }
