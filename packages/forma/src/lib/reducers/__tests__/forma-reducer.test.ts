@@ -3,7 +3,7 @@ import {
   defaultState,
   FormaState
 } from "../../forma-api.types";
-import { BaseActions, formaReducer } from "../index";
+import { ArraysMutatorsActions, BaseActions, formaReducer } from "../index";
 
 const initialValues = { field1: "test", field2: true };
 const state: FormaState<{ field1: string; field2: boolean }> = Object.freeze({
@@ -50,6 +50,23 @@ describe("form-reducer", () => {
     });
 
     expect(result.values.field1.arr1[0].field2.arr2[0].value).toBe("test1");
+  });
+
+  it("should create a list for its first item, so more items can be added", () => {
+    const withFirstItem = formaReducer()(defaultState, {
+      type: BaseActions.set_value,
+      payload: { name: "tags[0]", value: "first" }
+    });
+    const result = formaReducer()(withFirstItem, {
+      type: BaseActions.set_array_mutator,
+      payload: {
+        type: ArraysMutatorsActions.push_item,
+        name: "tags",
+        value: "second"
+      }
+    });
+
+    expect(result.values).toEqual({ tags: ["first", "second"] });
   });
 
   it("should set values correctly including field and form state", () => {

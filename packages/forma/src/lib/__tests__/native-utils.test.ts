@@ -57,6 +57,25 @@ describe("setByPath", () => {
     expect(obj).toEqual({ a: { b: 1 } });
   });
 
+  it.each([
+    ["tags[0]", { tags: ["a"] }],
+    ["people[0].name", { people: [{ name: "a" }] }],
+    ["rows[0].cells[0].text", { rows: [{ cells: [{ text: "a" }] }] }],
+    ["matrix[0][0]", { matrix: [["a"]] }]
+  ])("should create missing lists for %s", (path, expected) => {
+    expect(setByPath({}, path, "a")).toEqual(expected);
+  });
+
+  it("should replace null intermediate with a list for an index", () => {
+    expect(setByPath({ tags: null }, "tags[0]", "a")).toEqual({ tags: ["a"] });
+  });
+
+  it("should create an object for a number after a dot", () => {
+    expect(setByPath({}, "byYear.2024", "a")).toEqual({
+      byYear: { "2024": "a" }
+    });
+  });
+
   it("should overwrite a simple key", () => {
     const obj = { a: 1 };
     setByPath(obj, "a", 2);

@@ -1,5 +1,12 @@
+const LIST_INDEX = /\[(\d+)\]/g;
+const LIST_INDEX_START = "[";
+
 const parsePath = (path: string): string[] =>
-  path.replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean);
+  path.replace(LIST_INDEX, ".$1").split(".").filter(Boolean);
+
+// Keeps the brackets, so a list index "[0]" differs from a key "0"
+const parsePathWithBrackets = (path: string): string[] =>
+  path.replace(LIST_INDEX, ".[$1]").split(".").filter(Boolean);
 
 export const getByPath = (obj: unknown, path: string): unknown =>
   parsePath(path).reduce(
@@ -16,11 +23,12 @@ export const setByPath = <T extends object>(
   value: unknown
 ): T => {
   const keys = parsePath(path);
+  const parts = parsePathWithBrackets(path);
   keys.reduce((acc: Record<string, unknown>, key, index) => {
     if (index === keys.length - 1) {
       acc[key] = value;
     } else if (acc[key] == null || typeof acc[key] !== "object") {
-      acc[key] = {};
+      acc[key] = parts[index + 1].startsWith(LIST_INDEX_START) ? [] : {};
     }
     return acc[key] as Record<string, unknown>;
   }, obj as Record<string, unknown>);
