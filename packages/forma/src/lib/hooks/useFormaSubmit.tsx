@@ -18,10 +18,14 @@ export const useFormaSubmit = <
         return dispatch({ type: BaseActions.set_submitting, payload: false });
       }
 
-      onSubmit(state.values, {
-        reset: reset<FormValues>(dispatch),
-        setValue: setValue(dispatch)
-      })
+      // async, so an error thrown before onSubmit returns a promise is caught too
+      const callOnSubmit = async (): Promise<void> =>
+        onSubmit(state.values, {
+          reset: reset<FormValues>(dispatch),
+          setValue: setValue(dispatch)
+        });
+
+      callOnSubmit()
         .then(() => {
           dispatch({ type: BaseActions.set_submit_succeeded, payload: true });
         })
