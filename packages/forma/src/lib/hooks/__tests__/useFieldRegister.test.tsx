@@ -1,12 +1,14 @@
-import { FunctionComponent, PropsWithChildren } from "react";
+import { FunctionComponent, JSX, PropsWithChildren } from "react";
 
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, render, renderHook, waitFor } from "@testing-library/react";
 
+import { FieldController } from "../../components";
 import { Forma } from "../../Forma";
 import {
   defaultFieldState,
   FormaMethods,
-  FormaState
+  FormaState,
+  UseFormaMethods
 } from "../../forma-api.types";
 import { useFieldRegister } from "../index";
 
@@ -148,5 +150,126 @@ describe("useFieldRegister", () => {
     });
 
     expect(getState()?.fields).toEqual({ field1: defaultFieldState });
+  });
+});
+
+describe("useFieldRegister with nested fields that are shown and hidden", () => {
+  const NESTED_FIELD = "address.city";
+  const LIST_ITEM = "tags[0]";
+  const VALUE = "Auckland";
+  const ERROR = "Required";
+  const MAX_RENDERS = 50;
+
+  interface NestedValues {
+    address: { city: string };
+    tags: string[];
+  }
+
+  const setUp = (
+    name: string
+  ): {
+    getState: () => FormaState<NestedValues>;
+    getActions: () => UseFormaMethods<NestedValues>;
+    show: () => void;
+    hide: () => void;
+  } => {
+    let state: FormaState<NestedValues>;
+    let actions: UseFormaMethods<NestedValues>;
+    let renders = 0;
+
+    const Form = ({ isShown }: { isShown: boolean }): JSX.Element => (
+      <Forma.Provider<NestedValues>
+        initialValues={{ address: { city: "" }, tags: [""] }}
+        onSubmit={async () => undefined}
+      >
+        {(_state, _actions) => {
+          renders += 1;
+          if (renders > MAX_RENDERS) throw new Error("Too many renders");
+          state = _state;
+          actions = _actions;
+          return (
+            isShown && (
+              <FieldController name={name}>{() => <input />}</FieldController>
+            )
+          );
+        }}
+      </Forma.Provider>
+    );
+
+    const { rerender } = render(<Form isShown={false} />);
+    return {
+      getState: () => state,
+      getActions: () => actions,
+      show: () => rerender(<Form isShown />),
+      hide: () => rerender(<Form isShown={false} />)
+    };
+  };
+
+  it.each([NESTED_FIELD, LIST_ITEM])(
+    "should register %s and keep its value",
+    name => {
+      const { getState, getActions, show } = setUp(name);
+      act(() => {
+        getActions().setValue(name, VALUE);
+      });
+      show();
+
+      expect(getState().fields).toEqual({
+        [name]: { dirty: true, modified: true, registered: true }
+      });
+      expect(getState().dirty).toBe(true);
+      expect(getState().values).toEqual(
+        name === LIST_ITEM
+          ? { address: { city: "" }, tags: [VALUE] }
+          : { address: { city: VALUE }, tags: [""] }
+      );
+    }
+  );
+
+  it("should register a nested field and keep its error", () => {
+    const { getState, getActions, show } = setUp(NESTED_FIELD);
+    act(() => {
+      getActions().setError(NESTED_FIELD, ERROR);
+    });
+    show();
+
+    expect(getState().fields).toEqual({
+      [NESTED_FIELD]: { error: ERROR, registered: true }
+    });
+    expect(getState().invalid).toBe(true);
+  });
+
+  it.each([NESTED_FIELD, LIST_ITEM])(
+    "should unregister %s when it is hidden and register it again",
+    name => {
+      const { getState, getActions, show, hide } = setUp(name);
+      show();
+      act(() => {
+        getActions().setValue(name, VALUE);
+      });
+      expect(getState().dirty).toBe(true);
+
+      hide();
+      expect(Object.keys(getState().fields)).toEqual([name]);
+      expect(getState().fields[name].registered).toBe(false);
+      expect(getState().dirty).toBe(false);
+
+      show();
+      expect(Object.keys(getState().fields)).toEqual([name]);
+      expect(getState().fields[name].registered).toBe(true);
+      expect(getState().dirty).toBe(true);
+    }
+  );
+
+  it("should register a nested field and keep its focus", () => {
+    const { getState, getActions, show } = setUp(NESTED_FIELD);
+    act(() => {
+      getActions().focus(NESTED_FIELD);
+    });
+    show();
+
+    expect(getState().fields).toEqual({
+      [NESTED_FIELD]: { active: true, touched: true, registered: true }
+    });
   });
 });
