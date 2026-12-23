@@ -1,13 +1,24 @@
+import type { JSX } from "react";
+import {
+  BODY_TYPE,
+  BUTTON_TYPE,
+  CLASS_NAME,
+  JSON_INDENT,
+  METHOD,
+  NONE
+} from "./constants";
 import {
   type BodyType,
   type Form,
   type Pair,
-  METHODS,
   hasBody,
   toData,
   toHeaders,
   toParams
 } from "./send";
+
+const BODY_LABEL = "Body";
+const BODY_ROWS = 6;
 
 interface PairsProps {
   legend: string;
@@ -15,8 +26,8 @@ interface PairsProps {
   onChange: (pairs: Pair[]) => void;
 }
 
-const Pairs = ({ legend, pairs, onChange }: PairsProps) => {
-  const update = (index: number, change: Partial<Pair>) =>
+const Pairs = ({ legend, pairs, onChange }: PairsProps): JSX.Element => {
+  const update = (index: number, change: Partial<Pair>): void =>
     onChange(pairs.map((p, i) => (i === index ? { ...p, ...change } : p)));
 
   return (
@@ -37,8 +48,8 @@ const Pairs = ({ legend, pairs, onChange }: PairsProps) => {
             onChange={e => update(index, { value: e.target.value })}
           />
           <button
-            type="button"
-            className="quiet"
+            type={BUTTON_TYPE}
+            className={CLASS_NAME.quiet}
             aria-label={`Remove ${legend} ${index + 1}`}
             onClick={() => onChange(pairs.filter((_, i) => i !== index))}
           >
@@ -47,8 +58,8 @@ const Pairs = ({ legend, pairs, onChange }: PairsProps) => {
         </div>
       ))}
       <button
-        type="button"
-        className="quiet"
+        type={BUTTON_TYPE}
+        className={CLASS_NAME.quiet}
         onClick={() => onChange([...pairs, { key: "", value: "" }])}
       >
         Add
@@ -58,12 +69,12 @@ const Pairs = ({ legend, pairs, onChange }: PairsProps) => {
 };
 
 const bodyTypes: Record<BodyType, string> = {
-  json: "JSON",
-  text: "Text",
-  file: "File (FormData)"
+  [BODY_TYPE.json]: "JSON",
+  [BODY_TYPE.text]: "Text",
+  [BODY_TYPE.file]: "File (FormData)"
 };
 
-const getBodyError = (form: Form) => {
+const getBodyError = (form: Form): string | undefined => {
   if (!hasBody(form)) return undefined;
   try {
     toData(form);
@@ -73,25 +84,30 @@ const getBodyError = (form: Form) => {
   }
 };
 
-/** The library call this form makes, as you would write it in your code. */
-const toCode = (form: Form) => {
-  const args = [JSON.stringify(form.path)];
+const getBodyCode = (form: Form, hasConfig: boolean): string | undefined => {
+  if (!hasBody(form)) return undefined;
+  if (form.bodyType === BODY_TYPE.file) return "formData";
+  if (form.bodyType === BODY_TYPE.text) return JSON.stringify(form.body);
+  if (form.body) return form.body;
+  return hasConfig ? "undefined" : undefined;
+};
+
+// The library call this form makes, as you would write it in your code
+const toCode = (form: Form): string => {
   const config: Record<string, unknown> = {};
   const params = toParams(form.params);
   const headers = toHeaders(form.headers);
-  if (form.method === "GET" && Object.keys(params).length) {
+  if (form.method === METHOD.get && Object.keys(params).length) {
     config.params = params;
   }
   if (Object.keys(headers).length) config.headers = headers;
   const hasConfig = Object.keys(config).length > 0;
 
-  if (hasBody(form)) {
-    if (form.bodyType === "file") args.push("formData");
-    else if (form.bodyType === "text") args.push(JSON.stringify(form.body));
-    else if (form.body) args.push(form.body);
-    else if (hasConfig) args.push("undefined");
-  }
-  if (hasConfig) args.push(JSON.stringify(config, null, 2));
+  const args = [
+    JSON.stringify(form.path),
+    getBodyCode(form, hasConfig),
+    hasConfig ? JSON.stringify(config, null, JSON_INDENT) : undefined
+  ].filter(arg => arg !== undefined);
   return `await api.${form.method.toLowerCase()}(${args.join(", ")})`;
 };
 
@@ -104,7 +120,7 @@ interface Props {
   onCancel: () => void;
 }
 
-export const RequestForm = (props: Props) => {
+export const RequestForm = (props: Props): JSX.Element => {
   const { form, sending, disabled, onChange, onSend, onCancel } = props;
   const bodyError = getBodyError(form);
 
@@ -117,10 +133,10 @@ export const RequestForm = (props: Props) => {
       }}
     >
       <div className="methods" role="group" aria-label="Method">
-        {METHODS.map(method => (
+        {Object.values(METHOD).map(method => (
           <button
             key={method}
-            type="button"
+            type={BUTTON_TYPE}
             className={`method ${method}`}
             aria-pressed={form.method === method}
             onClick={() => onChange({ method })}
@@ -143,18 +159,25 @@ export const RequestForm = (props: Props) => {
           onChange={e => onChange({ path: e.target.value })}
         />
         {sending ? (
-          <button type="button" className="primary" onClick={onCancel}>
+          <button
+            type={BUTTON_TYPE}
+            className={CLASS_NAME.primary}
+            onClick={onCancel}
+          >
             Cancel
           </button>
         ) : (
-          <button className="primary" disabled={disabled || !!bodyError}>
+          <button
+            className={CLASS_NAME.primary}
+            disabled={disabled || !!bodyError}
+          >
             Send
           </button>
         )}
       </div>
 
       <div className="fields">
-        {form.method === "GET" && (
+        {form.method === METHOD.get && (
           <Pairs
             legend="Params"
             pairs={form.params}
@@ -163,7 +186,7 @@ export const RequestForm = (props: Props) => {
         )}
         {hasBody(form) && (
           <fieldset>
-            <legend>Body</legend>
+            <legend>{BODY_LABEL}</legend>
             <select
               aria-label="Body type"
               value={form.bodyType}
@@ -176,8 +199,8 @@ export const RequestForm = (props: Props) => {
               ))}
             </select>
             <textarea
-              aria-label="Body"
-              rows={6}
+              aria-label={BODY_LABEL}
+              rows={BODY_ROWS}
               spellCheck={false}
               value={form.body}
               onChange={e => onChange({ body: e.target.value })}
@@ -196,7 +219,7 @@ export const RequestForm = (props: Props) => {
             Access token
             <input
               value={form.token}
-              placeholder="none"
+              placeholder={NONE}
               onChange={e => onChange({ token: e.target.value })}
             />
           </label>
@@ -204,7 +227,7 @@ export const RequestForm = (props: Props) => {
             traceId
             <input
               value={form.traceId}
-              placeholder="none"
+              placeholder={NONE}
               onChange={e => onChange({ traceId: e.target.value })}
             />
           </label>
@@ -212,7 +235,7 @@ export const RequestForm = (props: Props) => {
             Middleware Authorization
             <input
               value={form.middlewareAuth}
-              placeholder="none"
+              placeholder={NONE}
               onChange={e => onChange({ middlewareAuth: e.target.value })}
             />
           </label>

@@ -1,40 +1,50 @@
-import { useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
+import {
+  API_BASE_URL,
+  BODY_TYPE,
+  CLASS_NAME,
+  DEFAULT_TOKEN,
+  DEFAULT_TRACE_ID,
+  MARK,
+  METHOD,
+  PATH
+} from "./constants";
 import { type Example, type User, groups } from "./examples";
 import { type Mark, MarkLabel, Operation } from "./Operation";
 import { type Form, type Result, direct, send } from "./send";
 import { UsersTable } from "./UsersTable";
 
 const defaults: Form = {
-  baseURL: "/api",
-  method: "GET",
-  path: "/users",
+  baseURL: API_BASE_URL,
+  method: METHOD.get,
+  path: PATH.users,
   params: [],
   headers: [],
-  bodyType: "json",
+  bodyType: BODY_TYPE.json,
   body: "",
-  token: "demo-token",
-  traceId: "playground",
+  token: DEFAULT_TOKEN,
+  traceId: DEFAULT_TRACE_ID,
   middlewareAuth: ""
 };
 
 interface OperationState {
   open?: boolean;
-  /** Set once the user edits the example. */
+  // Set once the user edits the example
   form?: Form;
   result?: Result;
   mark?: Mark;
 }
 
 const getMark = ({ check }: Example, result: Result): Mark => {
-  if (!check) return "decide";
+  if (!check) return MARK.decide;
   try {
-    return check(result) ? "matches" : "differs";
+    return check(result) ? MARK.matches : MARK.differs;
   } catch {
-    return "differs";
+    return MARK.differs;
   }
 };
 
-export const FetchPlayground = () => {
+export const FetchPlayground = (): JSX.Element => {
   const [operations, setOperations] = useState<Record<string, OperationState>>(
     {}
   );
@@ -43,12 +53,12 @@ export const FetchPlayground = () => {
   const [sending, setSending] = useState<string>();
   const controller = useRef<AbortController>(undefined);
 
-  const update = (name: string, change: OperationState) =>
+  const update = (name: string, change: OperationState): void =>
     setOperations(all => ({ ...all, [name]: { ...all[name], ...change } }));
 
   // Read without the library, so the table shows what the server really has
-  const loadUsers = async (previous: User[]) => {
-    const next = (await direct<User[]>("/users")) ?? [];
+  const loadUsers = async (previous: User[]): Promise<User[]> => {
+    const next = (await direct<User[]>(PATH.users)) ?? [];
     const before = new Set(previous.map(user => JSON.stringify(user)));
     setChanged(
       previous.length
@@ -63,12 +73,16 @@ export const FetchPlayground = () => {
     loadUsers([]);
   }, []);
 
-  const reset = async () => {
-    await direct("/reset");
+  const reset = async (): Promise<User[]> => {
+    await direct(PATH.reset);
     return loadUsers([]);
   };
 
-  const run = async (example: Example, current: User[], edited?: Form) => {
+  const run = async (
+    example: Example,
+    current: User[],
+    edited?: Form
+  ): Promise<User[]> => {
     const form = edited ?? { ...defaults, ...example.form(current) };
     controller.current = new AbortController();
     setSending(example.name);
@@ -82,7 +96,7 @@ export const FetchPlayground = () => {
     }
   };
 
-  const runAll = async () => {
+  const runAll = async (): Promise<void> => {
     // Keeps what is open, drops edits and old results
     setOperations(all =>
       Object.fromEntries(
@@ -101,11 +115,15 @@ export const FetchPlayground = () => {
     <div className="playground">
       <div className="operations">
         <div className="toolbar">
-          <button className="primary" disabled={!!sending} onClick={runAll}>
+          <button
+            className={CLASS_NAME.primary}
+            disabled={!!sending}
+            onClick={runAll}
+          >
             Run all
           </button>
           <span role="status">
-            {(["matches", "differs", "decide"] as const).map(mark => {
+            {Object.values(MARK).map(mark => {
               const count = found.filter(item => item === mark).length;
               return (
                 count > 0 && (

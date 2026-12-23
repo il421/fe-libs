@@ -1,17 +1,19 @@
+import type { JSX } from "react";
+import { CLASS_NAME, MARK } from "./constants";
 import type { Example } from "./examples";
 import { RequestForm } from "./RequestForm";
 import { ResultView } from "./ResultView";
 import type { Form, Result } from "./send";
 
-export type Mark = "matches" | "differs" | "decide";
+export type Mark = (typeof MARK)[keyof typeof MARK];
 
 const marks: Record<Mark, { symbol: string; label: string }> = {
-  matches: { symbol: "✓", label: "Matches" },
-  differs: { symbol: "✗", label: "Differs" },
-  decide: { symbol: "?", label: "Your decision" }
+  [MARK.matches]: { symbol: "✓", label: "Matches" },
+  [MARK.differs]: { symbol: "✗", label: "Differs" },
+  [MARK.decide]: { symbol: "?", label: "Your decision" }
 };
 
-export const MarkLabel = ({ mark }: { mark: Mark }) => (
+export const MarkLabel = ({ mark }: { mark: Mark }): JSX.Element => (
   <span className={`mark ${mark}`}>
     {marks[mark].symbol} {marks[mark].label}
   </span>
@@ -33,7 +35,7 @@ interface Props {
   onCancel: () => void;
 }
 
-export const Operation = (props: Props) => {
+export const Operation = (props: Props): JSX.Element => {
   const { example, form, edited, open, result, mark } = props;
 
   return (
@@ -63,7 +65,7 @@ export const Operation = (props: Props) => {
           {edited && (
             <p className="edited">
               You changed this example, so it isn't checked.{" "}
-              <button className="quiet" onClick={props.onRestore}>
+              <button className={CLASS_NAME.quiet} onClick={props.onRestore}>
                 Restore example
               </button>
             </p>

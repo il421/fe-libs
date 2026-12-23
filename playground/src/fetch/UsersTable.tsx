@@ -1,18 +1,29 @@
+import type { JSX } from "react";
+import { CLASS_NAME, NONE } from "./constants";
 import type { User } from "./examples";
 
 interface Props {
   users: User[];
-  /** Ids the last request added or changed. */
+  // Ids the last request added or changed
   changed: number[];
   disabled: boolean;
   onReset: () => void;
 }
 
-export const UsersTable = ({ users, changed, disabled, onReset }: Props) => (
+export const UsersTable = ({
+  users,
+  changed,
+  disabled,
+  onReset
+}: Props): JSX.Element => (
   <aside>
     <h2>
       Users on the server{" "}
-      <button className="quiet" disabled={disabled} onClick={onReset}>
+      <button
+        className={CLASS_NAME.quiet}
+        disabled={disabled}
+        onClick={onReset}
+      >
         Reset data
       </button>
     </h2>
@@ -34,11 +45,15 @@ export const UsersTable = ({ users, changed, disabled, onReset }: Props) => (
             <td>{user.id}</td>
             <td>{user.name}</td>
             <td>{user.email}</td>
-            <td>{user.role ?? <span className="none">none</span>}</td>
+            <td>
+              {user.role ?? <span className={CLASS_NAME.none}>{NONE}</span>}
+            </td>
           </tr>
         ))}
       </tbody>
     </table>
-    {!users.length && <p className="none">No users left. Reset the data.</p>}
+    {!users.length && (
+      <p className={CLASS_NAME.none}>No users left. Reset the data.</p>
+    )}
   </aside>
 );
