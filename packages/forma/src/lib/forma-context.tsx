@@ -13,6 +13,7 @@ import { useFormaMeta } from "./hooks/useFormaMeta";
 import { useFormaSubmit } from "./hooks/useFormaSubmit";
 import { useFormaValidate } from "./hooks/useFormaValidate";
 import { useFormaValidatorWarning } from "./hooks/useFormaValidatorRegister";
+import { useFormaValuesWarning } from "./hooks/useFormaValuesWarning";
 import { FormActions } from "./reducers";
 
 /**
@@ -80,6 +81,7 @@ export const createFormaContext = (
     useFormaValidate<FormValues, TError>(state, dispatch, validate);
     useFormaMeta<FormValues, TError>(dispatch, { disabled, readonly });
     useFormaValidatorWarning<FormValues, TError>(state, validate);
+    useFormaValuesWarning(state.values);
 
     return (
       <Context.Provider

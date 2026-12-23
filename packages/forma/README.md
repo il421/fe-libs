@@ -167,12 +167,22 @@ The root component. Initialises the reducer-backed form state and provides it to
 |------|------|----------|-------------|
 | `children` | `(state: FormaState, actions: UseFormaMethods) => ReactNode` | yes | Render prop that receives the current form state and action methods. |
 | `onSubmit` | `(values: FormValues, actions: { reset, setValue }) => Promise<void>` | yes | Called when `actions.submit()` is triggered and the form is valid. Receives the current values and a limited set of actions. |
-| `initialValues` | `FormValues` | no | Starting values for all fields. Defaults to `{}`. |
+| `initialValues` | `FormValues` | no | Starting values for all fields. Defaults to `{}`. See [supported values](#supported-values). |
 | `validate` | `(values: FormValues) => object` | no | Synchronous validation function. Return an object whose keys are field names and values are error strings. Nested objects and arrays are supported and are flattened internally. Do not combine it with [`FormaValidator`](#formavalidator). |
 | `notify` | `(args: NotifyArgs) => void` | no | Called whenever a field value changes. Receives the changed field name, its new value, a `getState` snapshot, and `setValue`/`reset` actions. |
 | `isEqual` | `(prevValue: Value, value: Value) => boolean` | no | Custom equality function used by the reducer to decide whether a `setValue` call actually changed the value. Defaults to built-in deep equality. |
 | `disabled` | `boolean` | no | Propagated to all `useFieldContext` consumers as `disabledForm`. |
 | `readonly` | `boolean` | no | Propagated to all `useFieldContext` consumers as `readonlyForm`. |
+
+#### Supported values
+
+Forma copies the form values on every change, so use only basic data in `initialValues`, `setValue` and `setValues`:
+
+- primitives: strings, numbers, booleans, `null` and `undefined`
+- plain objects and arrays
+- `Date`
+
+Do not use functions, symbols, React elements or class instances. A function crashes the form on the next change, and a class instance loses its methods. In development, Forma warns in the console and names the field.
 
 ---
 
@@ -262,7 +272,7 @@ type UseFormaMethods<FormValues extends object = object> = {
 
 | Method | Description |
 |--------|-------------|
-| `setValue(name, value)` | Update a single field's value. Supports dot-notation and bracket-notation for nested paths (e.g., `"address.city"`, `"tags[0]"`). |
+| `setValue(name, value)` | Update a single field's value. Supports dot-notation and bracket-notation for nested paths (e.g., `"address.city"`, `"tags[0]"`). See [supported values](#supported-values). |
 | `setValues(values)` | Replace all form values at once. |
 | `setError(name, error)` | Manually set or clear (`undefined`) a field's error. |
 | `reset(values?)` | Reset the form to `initialValues`, or to the provided `values` if supplied. |

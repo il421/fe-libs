@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 
+import { isProduction } from "../environment";
 import { FormaState, ProviderProps } from "../forma-api.types";
 import { useFormaContext } from "./useFormaContext";
 
-const PRODUCTION = "production";
 const ONE_VALIDATOR_WARNING =
   "[forma] Use only one validator in a form: either the `validate` prop of Forma.Provider or one FormaValidator, not both. Each one sets the errors of all fields, so they overwrite each other.";
 
@@ -39,7 +39,7 @@ export const useFormaValidatorWarning = <
   const hasManyValidators = inlineValidators > (validate ? 0 : 1);
 
   useEffect(() => {
-    if (hasManyValidators && process.env.NODE_ENV !== PRODUCTION) {
+    if (hasManyValidators && !isProduction()) {
       console.warn(ONE_VALIDATOR_WARNING);
     }
   }, [hasManyValidators]);
