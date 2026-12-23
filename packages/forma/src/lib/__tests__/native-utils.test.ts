@@ -200,6 +200,25 @@ describe("isDeepEqual", () => {
     expect(isDeepEqual([1, 2], [1, 3])).toBe(false);
     expect(isDeepEqual([1, 2], [1, 2, 3])).toBe(false);
   });
+
+  describe("dates inside objects and lists", () => {
+    const START = "2026-01-01T09:00:00Z";
+    const SAME_DAY_LATER = "2026-01-01T10:00:00Z";
+    const NEXT_YEAR = "2027-01-01T09:00:00Z";
+    const INVALID = "not a date";
+
+    it.each([
+      ["the same date", START, START, true],
+      ["another date", START, NEXT_YEAR, false],
+      ["another time on the same day", START, SAME_DAY_LATER, false],
+      ["two invalid dates", INVALID, INVALID, true]
+    ])("should compare %s", (_case, first, second, expected) => {
+      const a = new Date(first);
+      const b = new Date(second);
+      expect(isDeepEqual({ from: a }, { from: b })).toBe(expected);
+      expect(isDeepEqual({ days: [a] }, { days: [b] })).toBe(expected);
+    });
+  });
 });
 
 describe("flattenObject", () => {
