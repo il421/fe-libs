@@ -42,6 +42,14 @@ export const updateField = <FormValues, Value>(
   };
 };
 
+export const removeItemFields = <FormValues>(
+  fields: FormaState<FormValues>["fields"],
+  listName: string
+): FormaState<FormValues>["fields"] =>
+  Object.fromEntries(
+    Object.entries(fields).filter(([name]) => !name.startsWith(`${listName}[`))
+  );
+
 export const isFieldEqual = <
   T = string | number | undefined | null | string[] | number[] | Date | object
 >(
