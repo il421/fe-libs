@@ -39,9 +39,9 @@ export const FormaSpy = <FormValues extends object = object>(
   const prevSubscriptions = useRef(subscriptions);
 
   useEffect(() => {
-    const isDifferent =
-      JSON.stringify(subscriptions) !==
-      JSON.stringify(prevSubscriptions.current);
+    const isDifferent = subscriptions.some(
+      (value, index) => value !== prevSubscriptions.current[index]
+    );
     if (props.onChange && isMounted && isDifferent) {
       props.onChange(state, actions);
       prevSubscriptions.current = subscriptions;

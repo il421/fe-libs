@@ -52,6 +52,35 @@ describe("form-reducer", () => {
     expect(result.values.field1.arr1[0].field2.arr2[0].value).toBe("test1");
   });
 
+  it("should keep submitError as it is when values are set", () => {
+    class ApiError extends Error {
+      code = 422;
+    }
+    const submitError = new ApiError("Invalid");
+
+    const result = formaReducer<typeof initialValues, ApiError>()(
+      { ...state, submitError },
+      { type: BaseActions.set_values, payload: { field1: "a" } }
+    );
+
+    expect(result.submitError).toBe(submitError);
+    expect(result.values.field1).toBe("a");
+  });
+
+  it("should not change the previous state when values are set", () => {
+    const prevState = {
+      ...defaultState,
+      values: { address: { city: "a" } },
+      initialValues: { address: { city: "a" } }
+    };
+    formaReducer()(prevState, {
+      type: BaseActions.set_values,
+      payload: { "address.city": "b" }
+    });
+    expect(prevState.values).toEqual({ address: { city: "a" } });
+    expect(prevState.fields).toEqual({});
+  });
+
   it("should create a list for its first item, so more items can be added", () => {
     const withFirstItem = formaReducer()(defaultState, {
       type: BaseActions.set_value,

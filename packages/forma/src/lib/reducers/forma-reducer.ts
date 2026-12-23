@@ -1,4 +1,4 @@
-import { cloneDeep, getByPath } from "../native-utils";
+import { getByPath } from "../native-utils";
 
 import {
   defaultFieldState,
@@ -155,7 +155,7 @@ export const formaReducer = <
               ? !isEqual(getByPath(state.initialValues, name), value)
               : !isFieldEqual(getByPath(state.initialValues, name), value)
           });
-        }, cloneDeep(state));
+        }, state);
       }
 
       case BaseActions.set_active: {

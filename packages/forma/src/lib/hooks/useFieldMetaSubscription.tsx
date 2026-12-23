@@ -47,8 +47,11 @@ export const useFieldMetaSubscription = <Value = unknown,>(props: {
         props.subscriptions &&
         !!props.subscriptions[key as keyof MetaSubscriptions]
       ) {
-        // Add the corresponding metadata value (converted to boolean) to the accumulator
-        return { ...acc, [key]: !!meta[key as keyof FieldItemBaseState] };
+        // Add the corresponding metadata value to the accumulator, so a new error message is a change too
+        return {
+          ...acc,
+          [key]: meta[key as keyof FieldItemBaseState] || false
+        };
       }
       return acc; // Return the accumulator unchanged if the key is not subscribed
     }, baseValues);
