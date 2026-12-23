@@ -407,36 +407,6 @@ const ListItemErrors = (): JSX.Element => {
   );
 };
 
-const SetThenSubmit = (): JSX.Element => {
-  const [submitted, setSubmitted] = useState<unknown>();
-  return (
-    <Forma.Provider<NameForm>
-      initialValues={{ name: PERSON }}
-      validate={validateName}
-      onSubmit={async values => setSubmitted(values)}
-    >
-      {(state, actions) => (
-        <form onSubmit={onFormSubmit(actions.submit)}>
-          <TextField name={FIELD.name} label={LABEL.name} />
-          <button>{LABEL.submit}</button>{" "}
-          <button
-            type="button"
-            onClick={() => {
-              actions.setValue(FIELD.name, "");
-              actions.submit();
-            }}
-          >
-            Clear the name and submit
-          </button>
-          <Facts
-            items={{ invalid: state.invalid, "onSubmit received": submitted }}
-          />
-        </form>
-      )}
-    </Forma.Provider>
-  );
-};
-
 const RemovedItemError = (): JSX.Element => (
   <Forma.Provider
     initialValues={{ names: [PERSON, OTHER_PERSON] }}
@@ -460,7 +430,7 @@ const RemovedItemError = (): JSX.Element => (
             </>
           )}
         </FieldArray>
-        <Facts items={{ names: state.values.names, invalid: state.invalid }} />
+        <pre className="facts">{JSON.stringify(state, null, 2)}</pre>
       </>
     )}
   </Forma.Provider>
@@ -659,6 +629,7 @@ const ChangedName = (): JSX.Element => {
 };
 
 export interface Issue {
+  number: number;
   title: string;
   // Exact text from forma's README
   readme?: string;
@@ -673,6 +644,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
     name: "Freezes or crashes",
     issues: [
       {
+        number: 1,
         title: "FormaValidator with an inline validate renders forever",
         readme:
           "Use it as a declarative alternative to passing `validate` directly to `Forma.Provider`",
@@ -682,6 +654,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
         forms: [InlineValidate]
       },
       {
+        number: 2,
         title:
           "A nested field that gets a value before it is shown renders forever",
         readme: "Supports dot-notation and bracket-notation for nested paths",
@@ -693,6 +666,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
         forms: [SetBeforeShown]
       },
       {
+        number: 3,
         title: "Setting tags[0] on an empty form creates an object, not a list",
         readme: "Supports dot-notation and bracket-notation for nested paths",
         steps: [
@@ -703,6 +677,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
         forms: [ListWithoutValue]
       },
       {
+        number: 4,
         title: "Class instances and functions in the values break the form",
         steps: [
           "First form: its values contain a class instance with a format method. Type a letter in Name.",
@@ -713,6 +688,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
         forms: [ObjectInValues, FunctionInValues]
       },
       {
+        number: 5,
         title:
           "An error thrown before onSubmit returns a promise crashes the form",
         readme: "`true` if the last `onSubmit` call threw or rejected.",
@@ -726,6 +702,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
     name: "Wrong errors or validation",
     issues: [
       {
+        number: 6,
         title: "FieldError is one step behind",
         readme:
           "Otherwise the error is shown only after the field has been modified and blurred, or after the first submission attempt.",
@@ -738,6 +715,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
         forms: [LateFieldError]
       },
       {
+        number: 7,
         title: "FieldSpy and FormaSpy keep an old message",
         readme:
           "Subscribes to form-level state and re-renders only when one of the subscribed slices changes.",
@@ -750,6 +728,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
         forms: [OldFieldMessage, OldFormMessage]
       },
       {
+        number: 8,
         title: "Errors for a list of simple values are lost",
         readme:
           "Nested objects and arrays are supported and are flattened internally.",
@@ -761,17 +740,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
         forms: [ListItemErrors]
       },
       {
-        title: "setValue followed by submit() checks the old errors",
-        readme: "then calls `onSubmit` if the form is valid.",
-        steps: [
-          'Press "Clear the name and submit".',
-          'To compare, press "Start again", clear the name by hand and press "Submit".'
-        ],
-        claim:
-          "The button sends an empty name to onSubmit. By hand, the form stops it.",
-        forms: [SetThenSubmit]
-      },
-      {
+        number: 10,
         title: "The error of a removed list item stays",
         steps: [
           'Press "Set an error on the first name". It uses setError, as you might after a server reply.',
@@ -788,6 +757,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
     name: "Wrong form state",
     issues: [
       {
+        number: 11,
         title: "notify is not called for nested and list fields",
         readme: "Called whenever a field value changes.",
         steps: ["Type one letter in each field."],
@@ -795,6 +765,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
         forms: [NotifyFields]
       },
       {
+        number: 12,
         title: "reset() loses disabled and readonly",
         readme: "Mirrors the `disabled` prop on `Forma.Provider`.",
         steps: ['Try to type in Name, then press "Reset" and try again.'],
@@ -803,6 +774,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
         forms: [ResetDisabled]
       },
       {
+        number: 13,
         title: "Hidden nested fields stay registered",
         readme:
           "`true` while the field is mounted and registered with the form.",
@@ -814,6 +786,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
         forms: [HiddenFields]
       },
       {
+        number: 14,
         title: "setValues with nested values does not make the form dirty",
         readme:
           "`true` if any registered field has been modified from its initial value.",
@@ -825,6 +798,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
         forms: [NestedSetValues]
       },
       {
+        number: 15,
         title:
           "Different dates in objects, and different files, count as equal",
         readme: "Defaults to built-in deep equality.",
@@ -837,6 +811,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
         forms: [DateInObject, FileField]
       },
       {
+        number: 16,
         title: "FieldCondition keeps old content",
         readme:
           "Conditionally renders children based on another field's current value.",
@@ -845,6 +820,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
         forms: [OldConditionContent]
       },
       {
+        number: 17,
         title: "A field that changes its name leaves the old name registered",
         readme: "Called whenever a field value changes.",
         steps: ['Press "Show the work phone".'],
@@ -858,6 +834,7 @@ export const groups: { name: string; issues: Issue[] }[] = [
     name: "Package",
     issues: [
       {
+        number: 18,
         title: "import fails on older Node versions",
         readme:
           "This package exposes both **ESM** and **CommonJS** entry points via the package root.",

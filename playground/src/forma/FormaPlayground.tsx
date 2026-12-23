@@ -12,14 +12,8 @@ const getCode = (name: string): string => {
   return end ? code.slice(0, end.index! + end[0].length) : code;
 };
 
-const IssueCard = ({
-  issue,
-  number
-}: {
-  issue: Issue;
-  number: number;
-}): JSX.Element => {
-  const { title, readme, steps, claim, forms, command } = issue;
+const IssueCard = ({ issue }: { issue: Issue }): JSX.Element => {
+  const { number, title, readme, steps, claim, forms, command } = issue;
   const [open, setOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -86,8 +80,6 @@ const IssueCard = ({
   );
 };
 
-const issues = groups.flatMap(group => group.issues);
-
 export const FormaPlayground = (): JSX.Element => (
   <div className="operations">
     {groups.map(group => (
@@ -95,11 +87,7 @@ export const FormaPlayground = (): JSX.Element => (
         <h2>{group.name}</h2>
         <ul>
           {group.issues.map(issue => (
-            <IssueCard
-              key={issue.title}
-              issue={issue}
-              number={issues.indexOf(issue) + 1}
-            />
+            <IssueCard key={issue.title} issue={issue} />
           ))}
         </ul>
       </section>
