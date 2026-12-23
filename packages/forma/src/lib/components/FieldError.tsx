@@ -1,6 +1,5 @@
 import { getFieldErrorMessage } from "../forma-api.utils";
-import { useFormaSubscription } from "../hooks";
-import { FieldSpy } from "./FieldSpy";
+import { useFieldContext, useFormaSubscription } from "../hooks";
 import * as React from "react";
 
 interface FieldErrorProps {
@@ -43,18 +42,12 @@ export const FieldError = <Value = unknown,>(
     state: { triedToSubmit }
   } = useFormaSubscription({ subscriptions: { triedToSubmit: true } });
 
+  const { meta } = useFieldContext<Value>(name);
+
   if (hideError) return null;
-  return (
-    <FieldSpy<Value> name={name}>
-      {(_value, meta) => {
-        const error = meta
-          ? getFieldErrorMessage(meta, {
-              triedToSubmit,
-              validateOnInitialize
-            })
-          : undefined;
-        return children(error);
-      }}
-    </FieldSpy>
-  );
+  const error = meta
+    ? getFieldErrorMessage(meta, { triedToSubmit, validateOnInitialize })
+    : undefined;
+
+  return <>{children(error)}</>;
 };
