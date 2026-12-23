@@ -25,12 +25,6 @@ export const formaReducer = <
     action: FormActions<TError>
   ): FormaState<FormValues, TError> => {
     switch (action.type) {
-      case BaseActions.set_meta:
-        return {
-          ...state,
-          ...action.payload
-        };
-
       case BaseActions.reset_values: {
         const valuesToBeReset = action.payload ?? state.initialValues;
         return {

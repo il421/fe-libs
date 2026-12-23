@@ -1,6 +1,5 @@
 import { Dispatch } from "react";
 
-import { FormaMeta } from "../forma-api.types";
 import {
   BaseActions,
   RegisterFieldAction,
@@ -8,7 +7,6 @@ import {
   SetActiveAction,
   SetErrorAction,
   SetInactiveAction,
-  SetMetaAction,
   SetSubmittedAction,
   SetSubmittingAction,
   SetValueAction,
@@ -50,16 +48,6 @@ export const blur =
       payload: { name, active: false }
     });
   };
-
-export const setMeta = (
-  dispatch: Dispatch<SetMetaAction>,
-  payload: FormaMeta
-) => {
-  dispatch({
-    type: BaseActions.set_meta,
-    payload
-  });
-};
 
 export const registerField =
   (dispatch: Dispatch<RegisterFieldAction>) => (name: string) => {
