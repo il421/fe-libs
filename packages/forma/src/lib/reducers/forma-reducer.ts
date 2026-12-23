@@ -1,4 +1,4 @@
-import { cloneDeep, getByPath, setByPath } from "../native-utils";
+import { getByPath } from "../native-utils";
 
 import {
   defaultFieldState,
@@ -85,10 +85,10 @@ export const formaReducer = <
           } else {
             // has been registered before
             if (!state.fields[name].registered) {
-              const fields = setByPath(cloneDeep(state.fields), action.payload.name, {
-                ...state.fields[name],
-                registered: true
-              });
+              const fields = {
+                ...state.fields,
+                [name]: { ...state.fields[name], registered: true }
+              };
 
               return {
                 ...state,
@@ -101,10 +101,10 @@ export const formaReducer = <
         } else {
           // unregister an existing field
           if (state.fields[name]) {
-            const fields = setByPath(cloneDeep(state.fields), action.payload.name, {
-              ...state.fields[name],
-              registered: false
-            });
+            const fields = {
+              ...state.fields,
+              [name]: { ...state.fields[name], registered: false }
+            };
 
             return {
               ...state,
@@ -144,7 +144,7 @@ export const formaReducer = <
               ? !isEqual(getByPath(state.initialValues, name), value)
               : !isFieldEqual(getByPath(state.initialValues, name), value)
           });
-        }, cloneDeep(state));
+        }, state);
       }
 
       case BaseActions.set_active: {

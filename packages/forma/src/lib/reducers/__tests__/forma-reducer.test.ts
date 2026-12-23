@@ -3,7 +3,7 @@ import {
   defaultState,
   FormaState
 } from "../../forma-api.types";
-import { BaseActions, formaReducer } from "../index";
+import { ArraysMutatorsActions, BaseActions, formaReducer } from "../index";
 
 const initialValues = { field1: "test", field2: true };
 const state: FormaState<{ field1: string; field2: boolean }> = Object.freeze({
@@ -50,6 +50,52 @@ describe("form-reducer", () => {
     });
 
     expect(result.values.field1.arr1[0].field2.arr2[0].value).toBe("test1");
+  });
+
+  it("should keep submitError as it is when values are set", () => {
+    class ApiError extends Error {
+      code = 422;
+    }
+    const submitError = new ApiError("Invalid");
+
+    const result = formaReducer<typeof initialValues, ApiError>()(
+      { ...state, submitError },
+      { type: BaseActions.set_values, payload: { field1: "a" } }
+    );
+
+    expect(result.submitError).toBe(submitError);
+    expect(result.values.field1).toBe("a");
+  });
+
+  it("should not change the previous state when values are set", () => {
+    const prevState = {
+      ...defaultState,
+      values: { address: { city: "a" } },
+      initialValues: { address: { city: "a" } }
+    };
+    formaReducer()(prevState, {
+      type: BaseActions.set_values,
+      payload: { "address.city": "b" }
+    });
+    expect(prevState.values).toEqual({ address: { city: "a" } });
+    expect(prevState.fields).toEqual({});
+  });
+
+  it("should create a list for its first item, so more items can be added", () => {
+    const withFirstItem = formaReducer()(defaultState, {
+      type: BaseActions.set_value,
+      payload: { name: "tags[0]", value: "first" }
+    });
+    const result = formaReducer()(withFirstItem, {
+      type: BaseActions.set_array_mutator,
+      payload: {
+        type: ArraysMutatorsActions.push_item,
+        name: "tags",
+        value: "second"
+      }
+    });
+
+    expect(result.values).toEqual({ tags: ["first", "second"] });
   });
 
   it("should set values correctly including field and form state", () => {
@@ -110,6 +156,47 @@ describe("form-reducer", () => {
     });
 
     expect(resultFromAfterRegister.fields.field1).toEqual(defaultFieldState);
+  });
+
+  it("should register a nested field again under its full name", () => {
+    const NESTED_FIELD = "address.city";
+    const fields = {
+      field1: defaultFieldState,
+      [NESTED_FIELD]: { ...defaultFieldState, dirty: true, registered: false }
+    };
+
+    const result = formaReducer()(
+      { ...state, fields },
+      { type: BaseActions.register_field, payload: { name: NESTED_FIELD } }
+    );
+
+    expect(result.fields).toEqual({
+      field1: defaultFieldState,
+      [NESTED_FIELD]: { ...defaultFieldState, dirty: true }
+    });
+    expect(result.dirty).toBe(true);
+  });
+
+  it("should unregister a nested field under its full name", () => {
+    const NESTED_FIELD = "address.city";
+    const fields = {
+      field1: defaultFieldState,
+      [NESTED_FIELD]: { ...defaultFieldState, dirty: true }
+    };
+
+    const result = formaReducer()(
+      { ...state, fields, dirty: true },
+      {
+        type: BaseActions.register_field,
+        payload: { name: NESTED_FIELD, shouldUnregister: true }
+      }
+    );
+
+    expect(result.fields).toEqual({
+      field1: defaultFieldState,
+      [NESTED_FIELD]: { ...defaultFieldState, dirty: true, registered: false }
+    });
+    expect(result.dirty).toBe(false);
   });
 
   it("should unregister field with correct state", () => {
