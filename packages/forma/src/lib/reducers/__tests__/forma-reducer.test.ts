@@ -288,6 +288,27 @@ describe("form-reducer", () => {
     }
   );
 
+  it("should count the registered validators and keep them on reset", () => {
+    const register = (
+      prevState: typeof state,
+      shouldUnregister?: boolean
+    ): typeof state =>
+      formaReducer<typeof initialValues>()(prevState, {
+        type: BaseActions.register_validator,
+        payload: { shouldUnregister }
+      });
+
+    const withTwo = register(register(state));
+    expect(withTwo).toEqual({ ...state, inlineValidators: 2 });
+    expect(register(withTwo, true).inlineValidators).toBe(1);
+
+    const afterReset = formaReducer<typeof initialValues>()(withTwo, {
+      type: BaseActions.reset_values,
+      payload: undefined
+    });
+    expect(afterReset.inlineValidators).toBe(2);
+  });
+
   it("should reset form state", () => {
     const result = formaReducer()(state, {
       type: BaseActions.reset_values,

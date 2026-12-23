@@ -6,9 +6,7 @@ import { fakeApi } from "./fake-api.mjs";
 const modules = join(import.meta.dirname, "node_modules");
 const lockfile = join(modules, ".package-lock.json");
 
-const name = "fetch-api-client";
-
-const getLib = () => {
+const getLib = name => {
   const installed = existsSync(lockfile)
     ? JSON.parse(readFileSync(lockfile, "utf8")).packages
     : {};
@@ -27,5 +25,7 @@ const getLib = () => {
 
 export default defineConfig(() => ({
   plugins: [fakeApi],
-  define: { __LIB__: JSON.stringify(getLib()) }
+  define: {
+    __LIBS__: JSON.stringify(["fetch-api-client", "forma"].map(getLib))
+  }
 }));
