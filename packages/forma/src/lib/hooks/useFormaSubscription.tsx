@@ -67,8 +67,11 @@ export const useFormaSubscription = <Values extends object = object>(props: {
           // If monitoring values, stringify the object to allow for easier comparison
           return { ...acc, [key]: JSON.stringify(state.values) };
         }
-        // For other keys, store the boolean state value
-        return { ...acc, [key]: !!state[key as keyof FormSpySubscriptions] };
+        // For other keys, store the state value, so a new submitError is a change too
+        return {
+          ...acc,
+          [key]: state[key as keyof FormSpySubscriptions] || false
+        };
       }
       return acc; // Return the accumulated values if the key is not required
     }, baseValues);

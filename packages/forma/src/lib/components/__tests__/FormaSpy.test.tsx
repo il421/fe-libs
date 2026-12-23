@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 
 import { Forma } from "../../Forma";
 import { UseFormaMethods } from "../../forma-api.types";
@@ -11,13 +11,14 @@ describe("FormaSpy", () => {
   const INITIAL_VALUES = { [NAME]: "Ann", [CITY]: "Auckland" };
 
   const setUp = (
-    renderSpy: () => React.ReactNode
+    renderSpy: () => React.ReactNode,
+    onSubmit: () => Promise<void> = async () => undefined
   ): { run: (step: (actions: UseFormaMethods) => void) => void } => {
     let actions: UseFormaMethods;
     render(
       <Forma.Provider<object>
         initialValues={INITIAL_VALUES}
-        onSubmit={async () => undefined}
+        onSubmit={onSubmit}
       >
         {(_state, _actions) => {
           actions = _actions;
@@ -94,5 +95,58 @@ describe("FormaSpy", () => {
     const [state, actions] = onChange.mock.calls[0];
     expect(state.values).toEqual({ ...INITIAL_VALUES, [NAME]: NEW_NAME });
     expect(actions.setValue).toBeDefined();
+  });
+
+  describe("when a submit fails again with another error", () => {
+    const FIRST_ERROR = "Email taken";
+    const SECOND_ERROR = "Server down";
+
+    const createError = (message: string): Error => {
+      const error = new Error(message);
+      // Some errors refer to themselves, for example Axios errors
+      return Object.assign(error, { self: error });
+    };
+
+    const createOnSubmit = (): (() => Promise<void>) =>
+      vi
+        .fn()
+        .mockRejectedValueOnce(createError(FIRST_ERROR))
+        .mockRejectedValueOnce(createError(SECOND_ERROR));
+
+    it("should render the new error", async () => {
+      const { run } = setUp(
+        () => (
+          <FormaSpy subscriptions={{ submitError: true }}>
+            {({ submitError }) => submitError?.message}
+          </FormaSpy>
+        ),
+        createOnSubmit()
+      );
+      run(actions => actions.submit());
+      expect(await screen.findByText(FIRST_ERROR)).toBeDefined();
+
+      run(actions => actions.submit());
+      expect(await screen.findByText(SECOND_ERROR)).toBeDefined();
+    });
+
+    it("should call onChange with the new error", async () => {
+      const messages: (string | undefined)[] = [];
+      const { run } = setUp(
+        () => (
+          <FormaSpy
+            subscriptions={{ submitError: true }}
+            onChange={({ submitError }) => messages.push(submitError?.message)}
+          />
+        ),
+        createOnSubmit()
+      );
+      run(actions => actions.submit());
+      await waitFor(() => expect(messages).toEqual([FIRST_ERROR]));
+
+      run(actions => actions.submit());
+      await waitFor(() =>
+        expect(messages).toEqual([FIRST_ERROR, SECOND_ERROR])
+      );
+    });
   });
 });
