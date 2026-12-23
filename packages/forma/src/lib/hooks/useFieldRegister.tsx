@@ -24,7 +24,7 @@ export const useFieldRegister = <
     return () => {
       unRegisterField(name);
     };
-  }, []);
+  }, [name]);
 
   useFieldNotifier<Value, Values>(name);
 };
