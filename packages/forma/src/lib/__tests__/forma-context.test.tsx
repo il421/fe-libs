@@ -1,7 +1,9 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 
+import { FieldController } from "../components";
 import { Forma } from "../Forma";
 import {
+  FormaMeta,
   FormaMethods,
   FormaState,
   ProviderProps,
@@ -325,6 +327,152 @@ describe("Form.Provider", () => {
     await waitFor(() => {
       expect(state?.disabled).toBeTruthy();
       expect(state?.readonly).toBeTruthy();
+    });
+  });
+
+  describe("validate", () => {
+    const ERROR = "Required";
+
+    const CASES: [string, object, object][] = [
+      ["tags[0]", { tags: [""] }, { tags: [ERROR] }],
+      ["tags[1]", { tags: ["a", ""] }, { tags: [undefined, ERROR] }],
+      ["tags[0]", { tags: [""] }, { tags: { 0: ERROR } }],
+      ["tags[0]", { tags: [""] }, { "tags[0]": ERROR }],
+      ["tags", { tags: [] }, { tags: ERROR }],
+      ["rows[0][0]", { rows: [[""]] }, { rows: [[ERROR]] }],
+      [
+        "people[0].name",
+        { people: [{ name: "" }] },
+        { people: [{ name: ERROR }] }
+      ],
+      ["byYear.2024", { byYear: { 2024: "" } }, { byYear: { 2024: ERROR } }],
+      [
+        "byYear.2024.sum",
+        { byYear: { 2024: { sum: "" } } },
+        { byYear: { 2024: { sum: ERROR } } }
+      ]
+    ];
+
+    const submit = async (
+      name: string,
+      initialValues: object,
+      validate: () => object
+    ): Promise<{
+      getState: () => FormaState<object>;
+      onSubmit: () => Promise<void>;
+    }> => {
+      const onSubmit = vi.fn(async () => undefined);
+      let state: FormaState<object>;
+      let actions: UseFormaMethods;
+
+      render(
+        <Forma.Provider
+          initialValues={initialValues}
+          validate={validate}
+          onSubmit={onSubmit}
+        >
+          {(_state, _actions) => {
+            state = _state;
+            actions = _actions;
+            return (
+              <FieldController name={name}>{() => <input />}</FieldController>
+            );
+          }}
+        </Forma.Provider>
+      );
+      await act(async () => {
+        actions.submit();
+      });
+
+      return { getState: () => state, onSubmit };
+    };
+
+    it.each(CASES)(
+      "should set the error of %s and stop the submit (%j, %j)",
+      async (name, initialValues, errors) => {
+        const { getState, onSubmit } = await submit(
+          name,
+          initialValues,
+          () => errors
+        );
+        expect(getState().fields[name].error).toBe(ERROR);
+        expect(onSubmit).not.toHaveBeenCalled();
+      }
+    );
+  });
+
+  describe("disabled and readonly", () => {
+    type FormValues = { name: string };
+
+    const INITIAL_VALUES: FormValues = { name: "Ann" };
+    const LOADED_VALUES: FormValues = { name: "Bob" };
+    const LOCKED: FormaMeta = { disabled: true, readonly: true };
+    const UNLOCKED: FormaMeta = { disabled: false, readonly: false };
+
+    const setUp = (
+      meta: FormaMeta
+    ): {
+      // What the form and its field get on each render
+      renders: { form: FormaMeta; field: FormaMeta }[];
+      changeProps: (nextMeta: FormaMeta) => void;
+      reset: (values?: FormValues) => void;
+    } => {
+      const renders: { form: FormaMeta; field: FormaMeta }[] = [];
+      let actions: UseFormaMethods<FormValues>;
+
+      const getForm = (props: FormaMeta): JSX.Element => (
+        <Forma.Provider<FormValues>
+          {...props}
+          initialValues={INITIAL_VALUES}
+          onSubmit={async () => undefined}
+        >
+          {({ disabled, readonly }, _actions) => {
+            actions = _actions;
+            return (
+              <FieldController name="name">
+                {({ disabledForm, readonlyForm }) => {
+                  renders.push({
+                    form: { disabled, readonly },
+                    field: { disabled: disabledForm, readonly: readonlyForm }
+                  });
+                  return <input />;
+                }}
+              </FieldController>
+            );
+          }}
+        </Forma.Provider>
+      );
+
+      const { rerender } = render(getForm(meta));
+      renders.length = 0;
+
+      return {
+        renders,
+        changeProps: nextMeta => rerender(getForm(nextMeta)),
+        reset: values =>
+          act(() => {
+            actions.reset(values);
+          })
+      };
+    };
+
+    it.each([
+      ["reset()", undefined],
+      ["reset(values)", LOADED_VALUES]
+    ])("should keep the form locked after %s", (_case, values) => {
+      const { renders, reset } = setUp(LOCKED);
+      reset(values);
+      expect(renders.length).toBeGreaterThan(0);
+      renders.forEach(({ form, field }) => {
+        expect(form).toEqual(LOCKED);
+        expect(field).toEqual(LOCKED);
+      });
+    });
+
+    it("should use new props from the first render", () => {
+      const { renders, changeProps } = setUp(LOCKED);
+      changeProps(UNLOCKED);
+      expect(renders[0]).toEqual({ form: UNLOCKED, field: UNLOCKED });
     });
   });
 

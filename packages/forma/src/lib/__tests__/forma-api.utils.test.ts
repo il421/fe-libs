@@ -1,11 +1,13 @@
-import { defaultState } from "../forma-api.types";
+import { defaultFieldState, defaultState } from "../forma-api.types";
 import {
   flatResultValidationResult,
   getFieldErrorMessage,
   isDirty,
   isFieldEqual,
   isInvalid,
-  updateField
+  removeItemFields,
+  updateField,
+  updateInnerFields
 } from "../forma-api.utils";
 
 describe("getErrorMessage", () => {
@@ -283,5 +285,43 @@ describe("flatResultValidationResult", () => {
       "test2[0].nested[0].field1": "error2",
       "test3.nested.field1": "error3"
     });
+  });
+});
+
+describe("removeItemFields", () => {
+  it("should remove only the fields of the items of this list", () => {
+    const fields = {
+      tags: defaultFieldState,
+      "tags[0]": defaultFieldState,
+      "tags[1].name": defaultFieldState,
+      "tags2[0]": defaultFieldState,
+      "groups[0].tags[0]": defaultFieldState
+    };
+
+    expect(Object.keys(removeItemFields(fields, "tags"))).toEqual([
+      "tags",
+      "tags2[0]",
+      "groups[0].tags[0]"
+    ]);
+  });
+});
+
+describe("updateInnerFields", () => {
+  it("should update dirty only for the fields inside the parent", () => {
+    const state = {
+      ...defaultState,
+      initialValues: { address: { city: "a" }, address2: { city: "a" } },
+      values: { address: { city: "b" }, address2: { city: "b" } },
+      fields: {
+        "address.city": defaultFieldState,
+        "address2.city": defaultFieldState
+      }
+    };
+
+    const { fields, dirty } = updateInnerFields(state, "address");
+
+    expect(fields["address.city"].dirty).toBe(true);
+    expect(fields["address2.city"].dirty).toBe(false);
+    expect(dirty).toBe(true);
   });
 });

@@ -10,7 +10,7 @@ import {
   FormaState,
   UseFormaMethods
 } from "../../forma-api.types";
-import { useFieldRegister } from "../index";
+import { useFieldRegister, useFormaContext } from "../index";
 
 interface FormValues {
   field1: string;
@@ -271,5 +271,61 @@ describe("useFieldRegister with nested fields that are shown and hidden", () => 
     expect(getState().fields).toEqual({
       [NESTED_FIELD]: { active: true, touched: true, registered: true }
     });
+  });
+});
+
+describe("useFieldRegister with a changing name", () => {
+  const PHONE = "phone";
+  const EMAIL = "email";
+
+  const setUp = (): {
+    getContext: () => ReturnType<typeof useFormaContext>;
+    rename: (name: string) => void;
+    getRegistered: () => string[];
+  } => {
+    const { result, rerender } = renderHook(
+      ({ name }) => {
+        useFieldRegister(name);
+        return useFormaContext();
+      },
+      {
+        initialProps: { name: PHONE },
+        wrapper: ({ children }: PropsWithChildren) => (
+          <Forma.Provider onSubmit={async () => undefined}>
+            {() => children}
+          </Forma.Provider>
+        )
+      }
+    );
+    return {
+      getContext: () => result.current,
+      rename: name => rerender({ name }),
+      getRegistered: () =>
+        Object.entries(result.current.state.fields)
+          .filter(([, { registered }]) => registered)
+          .map(([name]) => name)
+    };
+  };
+
+  it("should register only the current name", () => {
+    const { getRegistered, rename } = setUp();
+    expect(getRegistered()).toEqual([PHONE]);
+
+    rename(EMAIL);
+    expect(getRegistered()).toEqual([EMAIL]);
+
+    rename(PHONE);
+    expect(getRegistered()).toEqual([PHONE]);
+  });
+
+  it("should not keep the form dirty because of the old name", () => {
+    const { getContext, rename } = setUp();
+    act(() => {
+      getContext().actions.setValue(PHONE, "123");
+    });
+    expect(getContext().state.dirty).toBe(true);
+
+    rename(EMAIL);
+    expect(getContext().state.dirty).toBe(false);
   });
 });

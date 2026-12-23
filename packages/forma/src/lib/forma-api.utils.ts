@@ -1,4 +1,11 @@
-import { cloneDeep, flattenObject, isDeepEqual, setByPath } from "./native-utils";
+import {
+  cloneDeep,
+  flattenObject,
+  getByPath,
+  isDeepEqual,
+  setByPath,
+  toBracketName
+} from "./native-utils";
 
 import { FieldItemBaseState, FormaState } from "./forma-api.types";
 import { SetValuePayload } from "./reducers";
@@ -35,6 +42,14 @@ export const updateField = <FormValues, Value>(
     modified: true
   };
 };
+
+export const removeItemFields = <FormValues>(
+  fields: FormaState<FormValues>["fields"],
+  listName: string
+): FormaState<FormValues>["fields"] =>
+  Object.fromEntries(
+    Object.entries(fields).filter(([name]) => !name.startsWith(`${listName}[`))
+  );
 
 export const isFieldEqual = <
   T = string | number | undefined | null | string[] | number[] | Date | object
@@ -118,17 +133,44 @@ export const getSetValueState = <
   };
 };
 
+// Setting "address" also changes the fields inside it, such as "address.city"
+export const updateInnerFields = <
+  FormValues extends object,
+  TError extends Error
+>(
+  state: FormaState<FormValues, TError>,
+  parentName: string,
+  isEqual: (prevValue: unknown, value: unknown) => boolean = isFieldEqual
+): FormaState<FormValues, TError> => {
+  const { values, initialValues } = state;
+
+  const fields = Object.fromEntries(
+    Object.entries(state.fields).map(([name, field]) => {
+      const isInside =
+        name.startsWith(`${parentName}.`) || name.startsWith(`${parentName}[`);
+      if (!isInside) return [name, field];
+
+      const dirty = !isEqual(
+        getByPath(initialValues, name),
+        getByPath(values, name)
+      );
+      return [name, { ...field, dirty }];
+    })
+  );
+
+  return { ...state, fields, dirty: isDirty(fields) };
+};
+
 export const flatResultValidationResult =
   <FormValues>(validate: (values: FormValues) => object) =>
   (formValues: FormValues) => {
     //flatten nested objects/arrays to path keys
     const flatErrors = flattenObject(validate(formValues)) as Record<string, string>;
 
-    //replace .0. array indexes with [0].
+    //replace .0 array indexes with [0]
     const flatResultWithKeysMapped: Record<string, string> = {};
     for (const key in flatErrors) {
-      const newKey = key.replace(/\.(\d+)\./g, "[$1]."); // Replace "old" with "new" in the key
-      flatResultWithKeysMapped[newKey] = flatErrors[key];
+      flatResultWithKeysMapped[toBracketName(key)] = flatErrors[key];
     }
     return flatResultWithKeysMapped;
   };

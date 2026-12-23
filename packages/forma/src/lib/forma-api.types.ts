@@ -174,7 +174,8 @@ export interface UseFieldContextReturn<Value, FormValues> {
 }
 
 export interface NotifyArgs<FormValues extends object = object> {
-  field: keyof FormValues;
+  // Any name, such as "address.city"; the top-level names are still suggested
+  field: keyof FormValues | (string & {});
   value: FormValues[keyof FormValues];
   getState: () => FormaState<FormValues>;
   actions: Pick<FormaMethods<FormValues>, "setValue" | "reset">;

@@ -9,7 +9,8 @@ import {
   getSetValueState,
   isDirty,
   isFieldEqual,
-  isInvalid
+  isInvalid,
+  updateInnerFields
 } from "../forma-api.utils";
 import { BaseActions, FormActions } from "./forma-api-reducers.types";
 import { formaArraysReducer } from "./forma-arrays-reducer";
@@ -25,12 +26,6 @@ export const formaReducer = <
     action: FormActions<TError>
   ): FormaState<FormValues, TError> => {
     switch (action.type) {
-      case BaseActions.set_meta:
-        return {
-          ...state,
-          ...action.payload
-        };
-
       case BaseActions.reset_values: {
         const valuesToBeReset = action.payload ?? state.initialValues;
         return {
@@ -117,8 +112,8 @@ export const formaReducer = <
         return state;
       }
 
-      case BaseActions.set_value:
-        return getSetValueState<FormValues, TError>(state, {
+      case BaseActions.set_value: {
+        const newState = getSetValueState<FormValues, TError>(state, {
           name: action.payload.name,
           value: action.payload.value as FormValues[keyof FormValues],
           dirty: isEqual
@@ -131,19 +126,22 @@ export const formaReducer = <
                 action.payload.value
               )
         });
+        return updateInnerFields(newState, action.payload.name, isEqual);
+      }
 
       case BaseActions.set_values: {
         const valuesEntries = Object.entries(action.payload);
         return valuesEntries.reduce((prevState, item) => {
           const [name, value] = item;
 
-          return getSetValueState(prevState, {
+          const newState = getSetValueState(prevState, {
             name,
             value,
             dirty: isEqual
               ? !isEqual(getByPath(state.initialValues, name), value)
               : !isFieldEqual(getByPath(state.initialValues, name), value)
           });
+          return updateInnerFields(newState, name, isEqual);
         }, state);
       }
 
@@ -164,6 +162,10 @@ export const formaReducer = <
 
       case BaseActions.set_error: {
         const setErrorName = action.payload.name;
+        const field = state.fields[setErrorName];
+        // An inline validate runs on every render, so the same error must not be a new state
+        if (field && field.error === action.payload.error) return state;
+
         const fieldsError: FormaState<FormValues, TError>["fields"] = {
           ...state.fields,
           [setErrorName]: {

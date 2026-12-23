@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import { isFieldEqual } from "../forma-api.utils";
+import { getByPath } from "../native-utils";
 import { useFormaSubscription } from "./useFormaSubscription";
 
 /**
@@ -35,7 +36,7 @@ export const useFieldNotifier = <
     subscriptions: { values: true, invalid: true }
   });
 
-  const value = state.values[name as keyof Values];
+  const value = getByPath(state.values, name) as Values[keyof Values];
 
   const isMounted = useRef<boolean>(false);
   const prevValue = useRef<Value>(value as Value);

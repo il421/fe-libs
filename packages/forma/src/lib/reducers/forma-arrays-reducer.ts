@@ -1,10 +1,19 @@
 import { FormaState, ProviderProps } from "../forma-api.types";
-import { getSetValueState, isFieldEqual } from "../forma-api.utils";
+import {
+  getSetValueState,
+  isFieldEqual,
+  removeItemFields
+} from "../forma-api.utils";
 import { getByPath } from "../native-utils";
 import {
   ArraysMutatorsActions,
   SetArrayAction
 } from "./forma-api-reducers.types";
+
+const sameOrderActions = [
+  ArraysMutatorsActions.push_item,
+  ArraysMutatorsActions.update_item
+];
 
 export const formaArraysReducer = <
   FormValues extends object = object,
@@ -64,9 +73,17 @@ export const formaArraysReducer = <
     ? !isEqual(initValue, tempValue)
     : !isFieldEqual(initValue, tempValue);
 
-  return getSetValueState<FormValues, TError>(state, {
-    name: action.payload.name,
-    value: tempValue as FormValues[keyof FormValues],
-    dirty
-  });
+  // When the order changes, the fields of the items register again
+  const fields = sameOrderActions.includes(action.payload.type)
+    ? state.fields
+    : removeItemFields<FormValues>(state.fields, action.payload.name);
+
+  return getSetValueState<FormValues, TError>(
+    { ...state, fields },
+    {
+      name: action.payload.name,
+      value: tempValue as FormValues[keyof FormValues],
+      dirty
+    }
+  );
 };
