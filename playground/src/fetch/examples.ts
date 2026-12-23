@@ -76,7 +76,6 @@ const NOT_JSON =
   "Your test: should return undefined when response body is not valid JSON";
 const AUTH_RULES = "README: Which Authorization is sent";
 const BODY_RULES = "README, added in #29";
-const UNDOCUMENTED = "Not in the README or your tests";
 
 export const groups: { name: string; examples: Example[] }[] = [
   {
@@ -356,9 +355,12 @@ export const groups: { name: string; examples: Example[] }[] = [
       {
         name: "Connection lost halfway",
         expected:
-          "Today this counts as a success with data undefined. Should it be an error?",
-        source: UNDOCUMENTED,
-        form: () => ({ method: METHOD.get, path: PATH.drop })
+          "The server answers 200, but the body is incomplete. Throws a FetchApiError 502.",
+        source: SHAPE,
+        form: () => ({ method: METHOD.get, path: PATH.drop }),
+        check: r =>
+          r.replied?.status === HttpStatusCode.Ok &&
+          failedWith(r, HttpStatusCode.BadGateway)
       }
     ]
   }

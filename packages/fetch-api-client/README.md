@@ -319,6 +319,9 @@ type FetchApiClientResponse<T> = {
 };
 ```
 
+`data` is `undefined` when a response has no body, or its body is not JSON.
+If the connection is lost or the request is cancelled before the whole body arrives, the call throws a `FetchApiError` with status 502.
+
 ---
 
 ### Middleware
