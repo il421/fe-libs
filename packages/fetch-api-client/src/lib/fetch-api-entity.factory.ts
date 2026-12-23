@@ -24,11 +24,7 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
   constructor(
     private baseUrl: string,
     private readonly middlewares: FetchApiClientHelperMiddlewares,
-    private readonly traceId?: string,
-    private readonly authOptions?: Pick<
-      FetchApiClientHelperOptions,
-      "authHeader" | "noAuthHeader"
-    >
+    private readonly options?: Partial<FetchApiClientHelperOptions>
   ) {
     this.defaultHeaders = new Headers({
       [ACCEPT_HEADER]: CONTENT_TYPE,
@@ -60,9 +56,9 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
     headers: RequestInit["headers"],
     requestHeaders: Headers
   ): RequestInit["headers"] => {
-    if (!this.authOptions) return headers;
+    if (!this.options) return headers;
 
-    const { authHeader = AUTH_HEADER, noAuthHeader } = this.authOptions;
+    const { authHeader = AUTH_HEADER, noAuthHeader } = this.options;
     const authHeaders = [AUTH_HEADER, authHeader];
     const result = new Headers(headers);
 
@@ -131,7 +127,13 @@ export class FetchApiEntityFactory implements IFetchApiClientEntity {
     details: { status: string | number; data: unknown; url: string }
   ) => {
     const { status, data, url } = details;
-    return new FetchApiError(status, error.message, data, url, this.traceId);
+    return new FetchApiError(
+      status,
+      error.message,
+      data,
+      url,
+      this.options?.traceId
+    );
   };
 
   private safeJson = async <T>(response: Response): Promise<T | undefined> => {

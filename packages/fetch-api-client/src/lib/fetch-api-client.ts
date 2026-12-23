@@ -38,11 +38,6 @@ export class FetchApiClient<
     baseURL: string,
     middlewares: FetchApiClientHelperMiddlewares
   ) {
-    return new FetchApiEntityFactory(
-      baseURL,
-      middlewares,
-      this.options?.traceId,
-      this.options ?? {}
-    );
+    return new FetchApiEntityFactory(baseURL, middlewares, this.options ?? {});
   }
 }
